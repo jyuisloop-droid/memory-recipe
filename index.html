@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Memory Recipe">
+<meta name="theme-color" content="#F1ECE5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Memory Recipe</title>
+<style>
+  :root {
+    --accent: #E86A34; --accent-press: #C9541F; --accent-soft: rgba(232,106,52,0.12);
+    --gold: #E0A21C; --danger: #E5484D;
+    --p: #E8654A; --f: #E0A21C; --c: #4C9A6E; /* PFC colors */
+    --page-bg-1: #F4EEE6; --page-bg-2: #E9DFD3; --grouped-bg: #F1ECE5;
+    --surface: #FFFFFF; --surface-2: #FBF8F4; --text: #1D1A16; --text-2: #857B70;
+    --text-3: #B0A79C; --separator: rgba(29,26,22,0.08); --separator-strong: rgba(29,26,22,0.14);
+    --bezel: #1A1714; --nav-blur: rgba(241,236,229,0.86);
+    --shadow: 0 40px 80px -30px rgba(60,40,20,0.45), 0 12px 24px -12px rgba(60,40,20,0.3);
+    --r-card: 20px;
+    --sf-rounded: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
+    --sf: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --page-bg-1: #17130F; --page-bg-2: #0C0A08; --grouped-bg: #100D0A;
+    --surface: #201B16; --surface-2: #191410; --text: #F5F0E8; --text-2: #A99E91;
+    --text-3: #6F665B; --separator: rgba(255,245,235,0.08); --separator-strong: rgba(255,245,235,0.14);
+    --accent: #F2854E; --accent-press: #D96C36; --accent-soft: rgba(242,133,78,0.16);
+    --gold: #F0BF3C; --danger: #FF6369; --p: #F2854E; --f: #F0BF3C; --c: #63C08C;
+    --bezel: #000; --nav-blur: rgba(16,13,10,0.82);
+    --shadow: 0 40px 90px -30px rgba(0,0,0,0.8), 0 12px 30px -12px rgba(0,0,0,0.6);
+  } }
+  :root[data-theme="light"] { --page-bg-1:#F4EEE6; --page-bg-2:#E9DFD3; --grouped-bg:#F1ECE5; --surface:#FFFFFF; --surface-2:#FBF8F4; --text:#1D1A16; --text-2:#857B70; --text-3:#B0A79C; --separator:rgba(29,26,22,0.08); --separator-strong:rgba(29,26,22,0.14); --accent:#E86A34; --accent-soft:rgba(232,106,52,0.12); --gold:#E0A21C; --danger:#E5484D; --p:#E8654A; --f:#E0A21C; --c:#4C9A6E; --bezel:#1A1714; --nav-blur:rgba(241,236,229,0.86); --shadow:0 40px 80px -30px rgba(60,40,20,0.45),0 12px 24px -12px rgba(60,40,20,0.3); }
+  :root[data-theme="dark"] { --page-bg-1:#17130F; --page-bg-2:#0C0A08; --grouped-bg:#100D0A; --surface:#201B16; --surface-2:#191410; --text:#F5F0E8; --text-2:#A99E91; --text-3:#6F665B; --separator:rgba(255,245,235,0.08); --separator-strong:rgba(255,245,235,0.14); --accent:#F2854E; --accent-soft:rgba(242,133,78,0.16); --gold:#F0BF3C; --danger:#FF6369; --p:#F2854E; --f:#F0BF3C; --c:#63C08C; --bezel:#000; --nav-blur:rgba(16,13,10,0.82); --shadow:0 40px 90px -30px rgba(0,0,0,0.8),0 12px 30px -12px rgba(0,0,0,0.6); }
+
+  /* 画面内背景のグラデーション（テーマで色合いが変わる） */
+  :root { --screen-1:#F7F2EB; --screen-2:#EADFD0; }
+  @media (prefers-color-scheme:dark){ :root { --screen-1:#1C1610; --screen-2:#0B0907; } }
+  :root[data-theme="light"]{ --screen-1:#F7F2EB; --screen-2:#EADFD0; }
+  :root[data-theme="dark"]{ --screen-1:#1C1610; --screen-2:#0B0907; }
+
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:var(--sf); color:var(--text); background:radial-gradient(120% 80% at 15% 0%,var(--page-bg-1),var(--page-bg-2)); min-height:100vh; -webkit-font-smoothing:antialiased; }
+  .stage { max-width:1000px; margin:0 auto; padding:40px 24px 64px; display:flex; flex-direction:column; align-items:center; gap:24px; }
+  .intro { text-align:center; max-width:600px; }
+  .eyebrow { font-family:var(--sf-rounded); text-transform:uppercase; letter-spacing:.16em; font-size:12px; font-weight:700; color:var(--accent); }
+  .intro h1 { font-family:var(--sf-rounded); font-weight:800; font-size:clamp(28px,5vw,40px); margin:8px 0 10px; letter-spacing:-.01em; text-wrap:balance; }
+  .intro p { margin:0; color:var(--text-2); font-size:15px; line-height:1.6; }
+  .hints { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px; }
+  .hint { font-size:12.5px; font-weight:600; color:var(--text-2); background:var(--surface); border:1px solid var(--separator); padding:7px 12px; border-radius:999px; }
+  .hint b { color:var(--accent); font-weight:700; }
+
+  .phone { width:390px; max-width:92vw; aspect-ratio:390/840; background:var(--bezel); border-radius:54px; padding:13px; box-shadow:var(--shadow); position:relative; }
+  .phone::after { content:""; position:absolute; left:-2px; top:150px; width:3px; height:64px; border-radius:3px; background:var(--bezel); box-shadow:0 96px 0 var(--bezel),0 -40px 0 -20px var(--bezel); }
+  .screen { position:relative; width:100%; height:100%; background:linear-gradient(172deg, var(--screen-1), var(--screen-2)); border-radius:42px; overflow:hidden; display:flex; flex-direction:column; }
+  .theme-toggle { display:flex; gap:4px; background:var(--surface); border:1px solid var(--separator); border-radius:999px; padding:4px; }
+  .theme-toggle button { appearance:none; border:none; background:none; cursor:pointer; font-family:var(--sf); font-size:13px; font-weight:600; color:var(--text-2); padding:8px 15px; border-radius:999px; }
+  .theme-toggle button.on { background:var(--accent); color:#fff; }
+
+  .statusbar { height:44px; flex:0 0 auto; display:flex; align-items:flex-end; justify-content:space-between; padding:0 26px 5px; font-size:14px; font-weight:600; font-family:var(--sf-rounded); position:relative; z-index:6; }
+  .statusbar .island { position:absolute; left:50%; top:9px; transform:translateX(-50%); width:92px; height:25px; background:#000; border-radius:16px; }
+  .status-icons { display:flex; gap:6px; align-items:center; }
+  #app { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; position:relative; }
+
+  .nav { flex:0 0 auto; padding:6px 18px 8px; background:var(--nav-blur); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-bottom:1px solid transparent; position:relative; z-index:4; transition:border-color .2s; }
+  .nav.scrolled { border-bottom-color:var(--separator); }
+  .nav-top { display:flex; align-items:center; gap:8px; min-height:38px; }
+  .nav-title-lg { font-family:var(--sf-rounded); font-weight:800; font-size:27px; letter-spacing:-.02em; flex:1; }
+  .nav-title-sm { font-family:var(--sf-rounded); font-weight:700; font-size:17px; text-align:center; flex:1; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nav-btn { appearance:none; border:none; background:none; cursor:pointer; color:var(--accent); font-family:var(--sf); font-size:16px; font-weight:500; display:inline-flex; align-items:center; gap:3px; padding:6px 2px; min-width:56px; }
+  .nav-btn.right { justify-content:flex-end; }
+  .nav-btn:active { opacity:.5; }
+  .nav-top.nav-grid { display:grid; grid-template-columns:1fr auto 1fr; }
+  .nav-eyebrow { display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:700; color:var(--text-2); letter-spacing:.04em; justify-self:start; }
+  .nav-eyebrow svg { width:13px; height:13px; color:var(--text-3); }
+  .nav-logo { justify-self:center; display:flex; }
+  .nav-right { justify-self:end; display:flex; }
+  .hd-add { appearance:none; border:none; background:var(--accent-soft); color:var(--accent); width:26px; height:26px; border-radius:50%; display:grid; place-items:center; cursor:pointer; }
+  .hd-add:active { opacity:.55; }
+  .ing-edit { display:flex; gap:6px; align-items:center; padding:6px 16px; }
+  .icon-x { appearance:none; border:none; background:none; color:var(--danger); width:30px; height:30px; flex:0 0 auto; display:grid; place-items:center; cursor:pointer; }
+  .icon-x:active { opacity:.55; }
+  .c2img { aspect-ratio:4/3; background-size:cover; background-position:center; position:relative; }
+  .card2.has-img { padding:0; }
+  .card2.has-img .c2body { padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+  .card2.has-img .c2fav { top:8px; right:8px; bottom:auto; background:rgba(0,0,0,.32); color:#fff; width:26px; height:26px; border-radius:50%; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+  .photo-pick { display:flex; gap:12px; align-items:center; margin:4px 16px 0; }
+  .photo-pick .pv { width:64px; height:64px; border-radius:16px; display:grid; place-items:center; font-size:32px; flex:0 0 auto; overflow:hidden; }
+  .pbtns { display:flex; flex-wrap:wrap; gap:8px; }
+  .pbtn { appearance:none; border:1px solid var(--separator-strong); background:var(--surface); color:var(--text); font-family:var(--sf); font-size:13.5px; font-weight:600; padding:9px 12px; border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+  .pbtn:active { opacity:.6; }
+  .emoji-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:10px 16px 0; }
+  .emoji-grid .em { appearance:none; border:1px solid var(--separator); background:var(--surface); border-radius:12px; aspect-ratio:1; font-size:22px; cursor:pointer; display:grid; place-items:center; }
+  .emoji-grid .em.on { border-color:var(--accent); background:var(--accent-soft); }
+  /* お気に入り★の位置・大きさを全体で統一 */
+  .fchip { display:inline-flex; align-items:center; gap:5px; }
+  .fchip svg { width:14px; height:14px; }
+  .lstar { align-self:center; display:grid; place-items:center; }
+  .card2 .c2fav { top:8px; right:8px; bottom:auto; }
+  .card2 .c2emoji { top:auto; bottom:12px; right:12px; }
+  .toggle-row .t svg { width:15px; height:15px; vertical-align:-3px; }
+
+  .body { flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .body::-webkit-scrollbar { width:0; }
+  .pad { padding:6px 0 120px; }
+
+  /* filter chips */
+  .chips-row { display:flex; gap:8px; overflow-x:auto; padding:8px 16px 4px; scrollbar-width:none; }
+  .chips-row::-webkit-scrollbar { height:0; }
+  .fchip { flex:0 0 auto; appearance:none; border:1px solid var(--separator-strong); background:var(--surface); color:var(--text-2); font-family:var(--sf); font-size:13.5px; font-weight:600; padding:8px 14px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+  .fchip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .fchip.fav.on { background:var(--gold); border-color:var(--gold); }
+
+  /* grid board */
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:10px 16px 0; }
+  .card { background:var(--surface); border:1px solid var(--separator); border-radius:var(--r-card); overflow:hidden; cursor:pointer; text-align:left; font-family:var(--sf); color:var(--text); padding:0; display:flex; flex-direction:column; }
+  .card:active { transform:scale(.98); }
+  .card .thumb { aspect-ratio:4/3; display:grid; place-items:center; font-size:46px; position:relative; }
+  .card .fav-badge { position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.28); display:grid; place-items:center; color:#fff; backdrop-filter:blur(4px); }
+  .card .fav-badge.on { color:var(--gold); }
+  .card .info { padding:9px 11px 11px; display:flex; flex-direction:column; gap:6px; }
+  .card .t { font-family:var(--sf-rounded); font-weight:700; font-size:15px; line-height:1.25; letter-spacing:-.01em; }
+  .card .sub { font-size:11.5px; color:var(--text-2); display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+  .card .kcal { font-family:var(--sf-rounded); font-weight:700; color:var(--text); }
+  .pfc-bar { display:flex; height:5px; border-radius:3px; overflow:hidden; background:var(--surface-2); }
+  .pfc-bar i { display:block; height:100%; }
+  /* view toggle */
+  .vtoggle { display:flex; gap:2px; background:var(--surface-2); border:1px solid var(--separator); border-radius:10px; padding:3px; flex:0 0 auto; }
+  .vtoggle button { appearance:none; border:none; background:none; width:36px; height:28px; border-radius:7px; color:var(--text-3); display:grid; place-items:center; cursor:pointer; }
+  .vtoggle button.on { background:var(--surface); color:var(--accent); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+
+  /* list layout */
+  .lrow { display:flex; align-items:center; gap:12px; padding:12px 14px; position:relative; background:none; border:none; width:100%; text-align:left; font-family:var(--sf); color:var(--text); cursor:pointer; }
+  .lrow + .lrow::before { content:""; position:absolute; top:0; left:62px; right:14px; height:1px; background:var(--separator); }
+  .lrow:active { background:var(--surface-2); }
+  .ltile { width:44px; height:44px; border-radius:12px; flex:0 0 auto; display:grid; place-items:center; font-size:23px; }
+  .linfo { flex:1; min-width:0; }
+  .lt { font-family:var(--sf-rounded); font-weight:700; font-size:15.5px; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lmeta { display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text-2); margin-top:4px; }
+  .lmeta .kcal { font-family:var(--sf-rounded); font-weight:700; color:var(--text); }
+  .lstar { flex:0 0 auto; appearance:none; border:none; background:none; cursor:pointer; padding:6px; color:var(--text-3); }
+  .lstar.on { color:var(--gold); }
+  .pfc-bar.mini { width:56px; height:4px; }
+  .mini-step { display:inline-flex; align-items:center; background:var(--surface-2); border:1px solid var(--separator); border-radius:8px; overflow:hidden; vertical-align:middle; }
+  .mini-step button { appearance:none; border:none; background:none; color:var(--accent); width:28px; height:24px; cursor:pointer; display:grid; place-items:center; }
+  .mini-step button:active { background:var(--accent-soft); }
+  .mini-step .v { font-family:var(--sf-rounded); font-weight:700; font-size:12px; min-width:42px; text-align:center; font-variant-numeric:tabular-nums; }
+
+  /* simplified card (title-forward, slim color strip) */
+  .card2 { position:relative; background:var(--surface); border:1px solid var(--separator); border-radius:var(--r-card); padding:14px 14px 14px 20px; overflow:hidden; cursor:pointer; text-align:left; font-family:var(--sf); color:var(--text); display:flex; flex-direction:column; gap:9px; }
+  .card2:active { transform:scale(.98); }
+  .card2 .strip { position:absolute; left:0; top:0; bottom:0; width:6px; }
+  .card2 .c2emoji { position:absolute; right:10px; top:8px; font-size:34px; opacity:.22; }
+  .card2 .c2fav { position:absolute; right:8px; bottom:10px; appearance:none; border:none; background:none; cursor:pointer; color:var(--text-3); padding:2px; }
+  .card2 .c2fav.on { color:var(--gold); }
+  .card2 .c2t { font-family:var(--sf-rounded); font-weight:800; font-size:16px; line-height:1.3; letter-spacing:-.01em; padding-right:34px; }
+  .card2 .c2meta { display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text-2); }
+  .card2 .c2meta .kcal { font-family:var(--sf-rounded); font-weight:700; color:var(--text); }
+
+  .section-hd { font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); padding:16px 22px 8px; display:flex; align-items:center; gap:6px; }
+  .star-lead { color:var(--gold); }
+
+  /* FAB */
+  .fab { position:absolute; right:18px; bottom:92px; z-index:15; width:60px; height:60px; border-radius:50%; border:none; background:var(--accent); color:#fff; display:grid; place-items:center; cursor:pointer; box-shadow:0 10px 24px -6px rgba(232,106,52,.6); }
+  .fab:active { transform:scale(.94); }
+
+  /* bottom tab bar */
+  .tabs { flex:0 0 auto; display:flex; background:var(--nav-blur); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-top:1px solid var(--separator); padding:8px 8px 20px; position:relative; z-index:10; }
+  .tab { flex:1; appearance:none; border:none; background:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--text-3); font-family:var(--sf); font-size:10.5px; font-weight:600; padding:4px 0; }
+  .tab.on { color:var(--accent); }
+  .tab .badge { position:absolute; transform:translate(14px,-4px); background:var(--danger); color:#fff; font-size:9px; font-weight:800; min-width:16px; height:16px; border-radius:8px; display:grid; place-items:center; padding:0 4px; }
+
+  /* detail */
+  .serv-card { margin:8px 16px 0; background:var(--surface); border:1px solid var(--separator); border-radius:var(--r-card); padding:16px; }
+  .serv-top { display:flex; align-items:center; gap:10px; }
+  .serv-num { font-family:var(--sf-rounded); font-weight:800; font-size:42px; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; min-width:56px; }
+  .serv-unit { font-family:var(--sf-rounded); font-weight:700; font-size:17px; color:var(--text-2); }
+  .stepper { margin-left:auto; display:flex; align-items:center; background:var(--surface-2); border-radius:12px; border:1px solid var(--separator); overflow:hidden; }
+  .stepper button { appearance:none; border:none; background:none; cursor:pointer; width:44px; height:40px; color:var(--accent); display:grid; place-items:center; }
+  .stepper button:active { background:var(--accent-soft); }
+  .stepper button:disabled { color:var(--text-3); }
+  .stepper .divider { width:1px; align-self:stretch; background:var(--separator); }
+  .quick { display:flex; gap:8px; margin-top:14px; }
+  .quick button { flex:1; appearance:none; cursor:pointer; font-family:var(--sf-rounded); font-weight:700; font-size:16px; padding:9px 0; border-radius:12px; border:1px solid var(--separator-strong); background:var(--surface-2); color:var(--text); font-variant-numeric:tabular-nums; }
+  .quick button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .group { background:var(--surface); margin:0 16px; border-radius:var(--r-card); overflow:hidden; border:1px solid var(--separator); }
+  .ing { display:flex; align-items:baseline; gap:12px; padding:13px 16px; position:relative; }
+  .ing + .ing::before { content:""; position:absolute; top:0; left:16px; right:16px; height:1px; background:var(--separator); }
+  .ing .name { flex:1; font-size:15.5px; }
+  .ing .amt { font-family:var(--sf-rounded); font-weight:700; font-size:15.5px; font-variant-numeric:tabular-nums; transition:color .18s; }
+  .ing .amt.flash { color:var(--accent); }
+  .fixed-tag { font-size:10px; color:var(--text-3); margin-left:6px; }
+  .step { display:flex; gap:13px; padding:14px 16px; position:relative; align-items:flex-start; background:none; border:none; width:100%; text-align:left; cursor:pointer; font-family:var(--sf); color:var(--text); }
+  .step + .step::before { content:""; position:absolute; top:0; left:55px; right:16px; height:1px; background:var(--separator); }
+  .step-num { flex:0 0 auto; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-family:var(--sf-rounded); font-weight:700; font-size:14px; margin-top:1px; background:var(--accent-soft); color:var(--accent); }
+  .step.done .step-num { background:var(--accent); color:#fff; }
+  .step-text { font-size:15.5px; line-height:1.5; padding-top:3px; }
+  .step.done .step-text { color:var(--text-3); text-decoration:line-through; }
+  .link-row { display:flex; align-items:center; gap:8px; padding:14px 16px; color:var(--accent); font-size:14px; cursor:pointer; overflow:hidden; }
+  .link-row .u { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tagline { display:flex; gap:6px; flex-wrap:wrap; padding:0 16px; margin-top:10px; }
+  .tag { font-size:12px; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:4px 10px; border-radius:999px; }
+
+  /* PFC ring card */
+  .pfc-card { margin:8px 16px 0; background:var(--surface); border:1px solid var(--separator); border-radius:var(--r-card); padding:16px; display:flex; align-items:center; gap:16px; }
+  .pfc-kcal { text-align:center; min-width:96px; }
+  .pfc-kcal .n { font-family:var(--sf-rounded); font-weight:800; font-size:30px; line-height:1; }
+  .pfc-kcal .u { font-size:11px; color:var(--text-2); font-weight:600; }
+  .pfc-kcal .per { font-size:10.5px; color:var(--text-3); margin-top:3px; }
+  .pfc-list { flex:1; display:flex; flex-direction:column; gap:9px; }
+  .pfc-line { display:flex; align-items:center; gap:8px; font-size:12.5px; }
+  .pfc-line .lab { width:64px; color:var(--text-2); }
+  .pfc-line .track { flex:1; height:7px; background:var(--surface-2); border-radius:4px; overflow:hidden; }
+  .pfc-line .fill { height:100%; border-radius:4px; }
+  .pfc-line .g { font-family:var(--sf-rounded); font-weight:700; width:38px; text-align:right; font-variant-numeric:tabular-nums; }
+
+  .actions { display:flex; gap:10px; padding:16px; }
+  .btn { flex:1; appearance:none; cursor:pointer; font-family:var(--sf-rounded); font-weight:700; font-size:15.5px; padding:14px 0; border-radius:14px; border:1px solid var(--separator-strong); background:var(--surface); color:var(--text); display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+  .btn:active { opacity:.7; }
+  .btn.accent { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 8px 18px -6px rgba(232,106,52,.5); }
+  .btn.danger { color:var(--danger); border-color:transparent; }
+
+  /* cooking cinema mode */
+  .cook { position:absolute; inset:0; z-index:40; background:var(--grouped-bg); display:flex; flex-direction:column; }
+  .cook-top { padding:14px 18px 8px; display:flex; align-items:center; gap:12px; }
+  .cook-close { appearance:none; border:none; background:var(--surface); color:var(--text); width:38px; height:38px; border-radius:50%; display:grid; place-items:center; cursor:pointer; border:1px solid var(--separator); }
+  .cook-serv { margin-left:auto; display:flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--separator); border-radius:999px; padding:5px; }
+  .cook-serv button { appearance:none; border:none; background:none; color:var(--accent); width:34px; height:30px; border-radius:999px; cursor:pointer; display:grid; place-items:center; }
+  .cook-serv .v { font-family:var(--sf-rounded); font-weight:800; min-width:44px; text-align:center; font-variant-numeric:tabular-nums; font-size:15px; }
+  .progress { height:6px; background:var(--surface-2); margin:4px 18px; border-radius:3px; overflow:hidden; }
+  .progress i { display:block; height:100%; background:var(--accent); transition:width .3s cubic-bezier(.32,.72,0,1); }
+  .cook-count { text-align:center; font-size:12.5px; color:var(--text-2); font-weight:700; letter-spacing:.05em; margin-top:8px; }
+  .cook-stage { flex:1; overflow-y:auto; padding:6px 26px 12px; display:flex; flex-direction:column; }
+  .cook-stage::-webkit-scrollbar { width:0; }
+  .cook-badge { align-self:center; width:56px; height:56px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-family:var(--sf-rounded); font-weight:800; font-size:24px; margin:10px 0 18px; }
+  .cook-text { font-family:var(--sf-rounded); font-weight:700; font-size:26px; line-height:1.45; letter-spacing:-.01em; text-align:center; }
+  .cook-ings { margin-top:22px; background:var(--surface); border:1px solid var(--separator); border-radius:16px; padding:6px 4px; }
+  .cook-ings .h { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); padding:10px 14px 4px; }
+  .cook-ings .r { display:flex; justify-content:space-between; padding:7px 14px; font-size:14.5px; }
+  .cook-ings .r .a { font-family:var(--sf-rounded); font-weight:700; color:var(--text-2); }
+  .cook-nav { display:flex; gap:12px; padding:10px 18px 22px; }
+  .cook-nav button { flex:1; appearance:none; border:none; cursor:pointer; font-family:var(--sf-rounded); font-weight:800; font-size:18px; padding:20px 0; border-radius:18px; }
+  .cook-nav .prev { background:var(--surface); color:var(--text); border:1px solid var(--separator-strong); flex:0 0 34%; }
+  .cook-nav .next { background:var(--accent); color:#fff; box-shadow:0 10px 22px -6px rgba(232,106,52,.55); }
+  .cook-nav .next.done { background:var(--c); box-shadow:none; }
+  .keepawake { text-align:center; font-size:11px; color:var(--text-3); padding-bottom:6px; display:flex; align-items:center; justify-content:center; gap:5px; }
+
+  /* meal pairing */
+  .deck-wrap { padding:12px 16px 0; }
+  .deck-label { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); margin:14px 4px 8px; }
+  .deck { position:relative; background:var(--surface); border:1px solid var(--separator); border-radius:var(--r-card); overflow:hidden; }
+  .deck .thumb { aspect-ratio:16/9; display:grid; place-items:center; font-size:60px; }
+  .deck .dinfo { padding:12px 14px; }
+  .deck .dt { font-family:var(--sf-rounded); font-weight:800; font-size:18px; }
+  .deck .dsub { font-size:12.5px; color:var(--text-2); margin-top:3px; }
+  .deck-arrow { position:absolute; top:38%; width:40px; height:40px; border-radius:50%; background:rgba(0,0,0,.32); color:#fff; border:none; display:grid; place-items:center; cursor:pointer; backdrop-filter:blur(4px); }
+  .deck-arrow.l { left:10px; } .deck-arrow.r { right:10px; }
+  .pair-plus { text-align:center; font-family:var(--sf-rounded); font-weight:800; font-size:22px; color:var(--text-3); margin:8px 0; }
+
+  /* shopping */
+  .shop-item { display:flex; align-items:center; gap:12px; padding:13px 16px; position:relative; cursor:pointer; }
+  .shop-item + .shop-item::before { content:""; position:absolute; top:0; left:48px; right:16px; height:1px; background:var(--separator); }
+  .checkbox { width:24px; height:24px; border-radius:50%; border:2px solid var(--separator-strong); flex:0 0 auto; display:grid; place-items:center; color:#fff; }
+  .shop-item.on .checkbox { background:var(--c); border-color:var(--c); }
+  .shop-item.on .s-name { color:var(--text-3); text-decoration:line-through; }
+  .s-name { flex:1; font-size:15.5px; }
+  .s-amt { font-size:13px; color:var(--text-2); font-family:var(--sf-rounded); font-weight:700; }
+  .empty { text-align:center; padding:70px 30px; color:var(--text-2); }
+  .empty .big { font-size:46px; margin-bottom:12px; }
+
+  /* menu / sheet */
+  .menu { position:absolute; bottom:96px; right:18px; z-index:20; background:var(--surface); border:1px solid var(--separator); border-radius:16px; overflow:hidden; min-width:236px; box-shadow:0 -8px 40px -12px rgba(0,0,0,.35); transform-origin:bottom right; }
+  .menu button { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; padding:14px 16px; background:none; border:none; cursor:pointer; font-family:var(--sf); font-size:16px; color:var(--text); text-align:left; }
+  .menu button + button { border-top:1px solid var(--separator); }
+  .menu button:active { background:var(--surface-2); }
+  .sheet-scrim { position:absolute; inset:0; z-index:30; background:rgba(0,0,0,.4); display:flex; align-items:flex-end; }
+  .sheet { width:100%; background:var(--grouped-bg); border-radius:28px 28px 42px 42px; max-height:90%; display:flex; flex-direction:column; overflow:hidden; }
+  .sheet-nav { display:flex; align-items:center; justify-content:space-between; padding:8px 16px 8px; }
+  .sheet-nav h3 { font-family:var(--sf-rounded); font-weight:700; font-size:17px; margin:0; }
+  .grabber { width:38px; height:5px; border-radius:3px; background:var(--separator-strong); margin:8px auto 0; }
+  .sheet-body { overflow-y:auto; padding-bottom:28px; }
+  .sheet-body::-webkit-scrollbar { width:0; }
+  .field-label { font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); padding:14px 22px 7px; }
+  .seg { display:flex; margin:4px 16px 0; background:var(--surface-2); border:1px solid var(--separator); border-radius:12px; padding:3px; gap:3px; }
+  .seg button { flex:1; appearance:none; border:none; background:none; cursor:pointer; font-family:var(--sf); font-size:14px; font-weight:600; color:var(--text-2); padding:8px 0; border-radius:9px; }
+  .seg button.on { background:var(--surface); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .field { margin:0 16px; background:var(--surface); border:1px solid var(--separator); border-radius:14px; padding:12px 14px; font-size:15px; color:var(--text); font-family:var(--sf); width:calc(100% - 32px); }
+  textarea.field { min-height:150px; resize:none; line-height:1.5; }
+  .field::placeholder { color:var(--text-3); }
+  .toggle-row { display:flex; align-items:center; margin:8px 16px 0; background:var(--surface); border:1px solid var(--separator); border-radius:14px; padding:13px 16px; gap:12px; }
+  .toggle-row .t { flex:1; font-size:15px; } .toggle-row .t small { display:block; color:var(--text-2); font-size:12px; margin-top:2px; }
+  .switch { width:50px; height:30px; border-radius:999px; background:var(--separator-strong); position:relative; cursor:pointer; transition:background .18s; flex:0 0 auto; }
+  .switch.on { background:#34C759; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:transform .18s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  .switch.on::after { transform:translateX(20px); }
+  .row-btns { display:flex; gap:8px; margin:10px 16px 0; }
+  .sbtn { flex:1; appearance:none; cursor:pointer; font-family:var(--sf); font-weight:600; font-size:15px; padding:12px 0; border-radius:12px; border:1px solid var(--separator-strong); background:var(--surface); color:var(--text); }
+  .sbtn.accent { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .preview { margin:14px 16px 0; background:var(--surface); border:1px solid var(--separator); border-radius:var(--r-card); overflow:hidden; }
+  .p-hd { padding:12px 16px; font-family:var(--sf-rounded); font-weight:700; font-size:14px; border-bottom:1px solid var(--separator); display:flex; gap:8px; align-items:center; }
+  .p-sub { font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-2); padding:10px 16px 4px; }
+  .p-item { display:flex; justify-content:space-between; gap:12px; padding:6px 16px; font-size:14px; }
+  .p-item .a { font-family:var(--sf-rounded); font-weight:700; color:var(--text-2); }
+  .p-step { display:flex; gap:10px; padding:6px 16px; font-size:14px; line-height:1.45; }
+  .p-step .n { color:var(--accent); font-family:var(--sf-rounded); font-weight:700; }
+  .merge-note { font-size:11.5px; color:var(--c); font-weight:700; padding:2px 16px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; padding:4px 16px 0; }
+  .chip { appearance:none; cursor:pointer; font-family:var(--sf); font-size:13.5px; font-weight:600; color:var(--text-2); background:var(--surface); border:1px solid var(--separator-strong); padding:8px 13px; border-radius:999px; }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .footnote { padding:14px 22px 4px; font-size:12.5px; line-height:1.6; color:var(--text-2); }
+  .footnote b { color:var(--text); } .footnote .free { color:#2E9E5B; font-weight:700; }
+  .support { margin:4px 16px 0; background:var(--surface); border:1px solid var(--separator); border-radius:14px; overflow:hidden; }
+  .s-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; font-size:14.5px; }
+  .s-row + .s-row { border-top:1px solid var(--separator); }
+  .s-row .plat { display:inline-flex; align-items:center; gap:8px; }
+  .s-dot { width:8px; height:8px; border-radius:50%; }
+  .method { font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; color:var(--text-2); background:var(--surface-2); border:1px solid var(--separator-strong); }
+
+  .toast { position:absolute; left:50%; bottom:110px; transform:translateX(-50%) translateY(20px); background:var(--bezel); color:#fff; padding:12px 20px; border-radius:999px; font-size:14px; font-weight:500; opacity:0; pointer-events:none; transition:opacity .25s,transform .25s; z-index:50; max-width:82%; text-align:center; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .view { animation:slidein .28s cubic-bezier(.32,.72,0,1); }
+  @keyframes slidein { from { opacity:0; transform:translateX(12px);} to { opacity:1; transform:none;} }
+  /* 横スライド（次のページがつながって見える） */
+  .pn { animation:slNext .3s cubic-bezier(.33,0,.2,1); }
+  .pp { animation:slPrev .3s cubic-bezier(.33,0,.2,1); }
+  .pb { animation:slPrev .3s cubic-bezier(.33,0,.2,1); }
+  @keyframes slNext { from { transform:translateX(100%); } to { transform:translateX(0); } }
+  @keyframes slPrev { from { transform:translateX(-100%); } to { transform:translateX(0); } }
+  .body { overflow-x:hidden; }
+  .field { min-width:0; }
+  .sheet-body { overflow-x:hidden; }
+  .pop-anim { animation:pop .16s ease; } @keyframes pop { from { opacity:0; transform:scale(.96);} to { opacity:1; transform:none;} }
+  .footer-note { color:var(--text-3); font-size:12.5px; text-align:center; max-width:520px; line-height:1.6; }
+  .footer-note code { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--text-2); }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+  /* --- スタンドアロン全画面アプリ用シェル --- */
+  html, body { height:100%; margin:0; overflow:hidden; background:var(--screen-2); }
+  .screen { position:fixed; inset:0; width:100%; height:100dvh; max-width:none; aspect-ratio:auto; border-radius:0; box-shadow:none; padding:0; }
+  #app { height:100%; }
+  .nav { padding-top:calc(8px + env(safe-area-inset-top)); }
+  .tabs { padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
+  .fab { bottom:calc(90px + env(safe-area-inset-bottom)); }
+  .menu { bottom:calc(94px + env(safe-area-inset-bottom)); }
+  .cook-nav { padding-bottom:calc(22px + env(safe-area-inset-bottom)); }
+  .cook-top { padding-top:calc(14px + env(safe-area-inset-top)); }
+  .toast { bottom:calc(110px + env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body>
+
+<div class="screen" id="screen">
+  <div id="app"></div>
+</div>
+
+<script>
+// ============ データ ============
+let ALL_TAGS = ["時短","ヘルシー","作り置き","家族","子供","がっつり"];
+let SEQ = 100;
+let RECIPES = [
+  { id:1, name:"基本の肉じゃが", emoji:"🥘", hue:28, base:2, kind:"主菜", fav:true, time:35, source:null, tags:["家族","作り置き"],
+    ingredients:[{name:"じゃがいも",qty:2,unit:"個"},{name:"にんじん",qty:0.5,unit:"本"},{name:"玉ねぎ",qty:1,unit:"個"},{name:"牛こま切れ肉",qty:150,unit:"g"},{name:"しょうゆ",qty:2,unit:"大さじ"},{name:"砂糖",qty:1,unit:"大さじ"},{name:"だし汁",qty:200,unit:"ml"},{name:"サラダ油",qty:null,unit:"",scalable:false}],
+    steps:["じゃがいも・にんじんは一口大、玉ねぎはくし切りにする。","鍋に油を熱し牛肉を炒め、色が変わったら野菜を加えて炒める。","だし汁・砂糖・しょうゆを加え、落とし蓋をして中火で15分煮る。","じゃがいもが柔らかくなったら火を止め、味を含ませて完成。"] },
+  { id:2, name:"鶏の唐揚げ", emoji:"🍗", hue:38, base:2, kind:"主菜", fav:false, time:30, source:null, tags:["家族","がっつり"],
+    ingredients:[{name:"鶏もも肉",qty:300,unit:"g"},{name:"しょうゆ",qty:2,unit:"大さじ"},{name:"酒",qty:1,unit:"大さじ"},{name:"おろしにんにく",qty:1,unit:"片"},{name:"片栗粉",qty:null,unit:""},{name:"揚げ油",qty:null,unit:"",scalable:false}],
+    steps:["鶏肉を一口大に切り、調味料で15分漬ける。","汁気を切り、片栗粉をまぶす。","170℃で3分揚げ、取り出して2分休ませる。","190℃で1分二度揚げしてカリッとさせる。"] },
+  { id:3, name:"基本のペペロンチーノ", emoji:"🍝", hue:44, base:1, kind:"主菜", fav:true, time:15, source:"https://www.instagram.com/reel/CxxAbc123", tags:["時短"],
+    ingredients:[{name:"スパゲッティ",qty:100,unit:"g"},{name:"にんにく",qty:1,unit:"片"},{name:"唐辛子",qty:1,unit:"本"},{name:"オリーブオイル",qty:1,unit:"大さじ"},{name:"塩",qty:null,unit:"",scalable:false},{name:"パセリ",qty:null,unit:""}],
+    steps:["1%の塩を加えた湯でパスタを茹で始める。","フライパンでオイル・にんにく・唐辛子を弱火で加熱し香りを出す。","茹で汁お玉1杯を加えて乳化させる。","パスタを和え、パセリを散らして完成。"] },
+  { id:4, name:"しっとりサラダチキン", emoji:"🥗", hue:110, base:2, kind:"副菜", fav:false, time:40, source:null, tags:["ヘルシー","作り置き"],
+    ingredients:[{name:"鶏むね肉",qty:1,unit:"枚"},{name:"塩",qty:0.5,unit:"小さじ"},{name:"砂糖",qty:1,unit:"小さじ"},{name:"酒",qty:1,unit:"大さじ"}],
+    steps:["鶏むね肉をフォークで刺し、調味料を揉み込む。","耐熱袋に入れ、沸騰後火を止めた湯に30分沈める。","粗熱をとってスライスして完成。"] },
+  { id:5, name:"豆腐ステーキ", emoji:"🍲", hue:90, base:1, kind:"副菜", fav:false, time:15, source:null, tags:["ヘルシー","時短"],
+    ingredients:[{name:"木綿豆腐",qty:1,unit:"丁"},{name:"片栗粉",qty:null,unit:""},{name:"しょうゆ",qty:1,unit:"大さじ"},{name:"みりん",qty:1,unit:"大さじ"},{name:"バター",qty:10,unit:"g"}],
+    steps:["豆腐の水切りをして片栗粉を薄くまぶす。","フライパンで両面をこんがり焼く。","しょうゆ・みりんを絡め、バターを落として完成。"] },
+  { id:6, name:"ふわとろオムライス", emoji:"🍳", hue:48, base:1, kind:"主菜", fav:false, time:20, source:null, tags:["子供","時短"],
+    ingredients:[{name:"ご飯",qty:200,unit:"g"},{name:"卵",qty:2,unit:"個"},{name:"鶏もも肉",qty:50,unit:"g"},{name:"玉ねぎ",qty:0.25,unit:"個"},{name:"ケチャップ",qty:2,unit:"大さじ"},{name:"バター",qty:10,unit:"g"},{name:"塩こしょう",qty:null,unit:"",scalable:false}],
+    steps:["玉ねぎと鶏肉をバターで炒める。","ご飯を加えケチャップで味付けする。","溶き卵を焼いてご飯を包む。","お好みでケチャップをかけて完成。"] },
+];
+
+const SAMPLE_CAPTION = `🍳簡単ふわとろオムライス🍳
+【材料】1人分
+・ご飯 200g
+・卵 2個
+・玉ねぎ 1/4個
+・ケチャップ 大さじ2
+・塩こしょう 適量
+【作り方】
+① 玉ねぎをみじん切りにする
+② フライパンにバターを入れる
+③ 玉ねぎを炒める
+④ ご飯を加える
+⑤ ケチャップで味付けする
+⑥ 溶き卵を焼く
+⑦ ご飯を包んで完成！
+#オムライス #簡単レシピ`;
+
+const PLATFORMS = [
+  {n:"Instagram",c:"#E1306C"},{n:"TikTok",c:"#25F4EE"},{n:"Facebook",c:"#1877F2"},{n:"Lemon8",c:"#FFE411"},
+  {n:"クックパッド",c:"#FF7F13"},{n:"楽天レシピ",c:"#BF0000"},{n:"クラシル",c:"#00C7B1"}
+];
+
+// ============ 分量換算（実アプリ QuantityScaler と同一） ============
+const FR=[[.25,"¼"],[1/3,"⅓"],[.5,"½"],[2/3,"⅔"],[.75,"¾"]];
+function scaled(q,b,t){ return (q==null||b<=0)?null:q*t/b; }
+function frac(f){ for(const[v,s]of FR)if(Math.abs(f-v)<.02)return s; return null; }
+function trimN(v){ return Math.abs(Math.round(v)-v)<.001?String(Math.round(v)):String(Math.round(v*10)/10); }
+function fmt(q){ if(q==null||q<=0)return"適量"; const r=Math.round(q*100)/100; if(Math.abs(Math.round(r)-r)<.001)return trimN(r); const w=Math.floor(r),f=frac(r-w); if(f)return w===0?f:`${w}${f}`; return trimN(Math.round(r*10)/10); }
+const SYM=new Set(["g","ml","cc","kg","L","l"]);
+function fmtU(q,u,b,t){ const v=scaled(q,b,t),s=fmt(v); u=(u||"").trim(); if(!u)return s; if(u==="大さじ"||u==="小さじ")return`${u}${s}`; return SYM.has(u)?`${s}${u}`:`${s} ${u}`; }
+
+// ============ PFC/カロリー概算（端末内テーブル・AI不要） ============
+// per100:[kcal,P,F,C]、each=1個/枚等のg、tbsp=大さじ1のg
+const NUT=[
+  ["ご飯",[168,2.5,.3,37]],["米",[168,2.5,.3,37]],["卵",[150,12,10,.3,50]],["鶏もも",[200,16,14,0]],["鶏むね",[110,22,1.5,0,220]],
+  ["牛",[250,17,20,0]],["豚",[240,17,19,0]],["玉ねぎ",[37,1,0,9,200]],["にんじん",[37,.7,.1,9,150]],["じゃがいも",[76,1.6,.1,17,120]],
+  ["スパゲッティ",[350,12,2,72]],["パスタ",[350,12,2,72]],["豆腐",[72,7,4,2,300]],["片栗粉",[330,0,0,82]],["小麦粉",[368,8,1.5,76]],
+  ["砂糖",[384,0,0,99,null,9]],["しょうゆ",[71,7,0,10,null,18]],["醤油",[71,7,0,10,null,18]],["みりん",[240,0,0,43,null,18]],["酒",[100,0,0,5,null,15]],
+  ["油",[900,0,100,0,null,12]],["オリーブ",[900,0,100,0,null,12]],["バター",[745,.5,81,.2,null,12]],["ケチャップ",[120,1.5,0,26,null,15]],["マヨネーズ",[700,1.5,75,3,null,12]],
+  ["にんにく",[130,6,.5,28,5]],["生姜",[30,.9,0,6,10]],["だし",[3,0,0,0]],["ごま",[600,20,54,17,null,9]],["チーズ",[340,23,26,1.4]],["キャベツ",[23,1.3,.2,5,50]],
+];
+const GRAM={g:1,ml:1,cc:1,kg:1000,L:1000};
+function nutFor(name){ for(const[k,v]of NUT)if(name.includes(k))return v; return null; }
+// 調味料・常備品（家にある前提。買い物では既定OFF）
+const SEASONING=["しょうゆ","醤油","味噌","みそ","塩","こしょう","胡椒","砂糖","酢","みりん","酒","油","バター","マヨ","ケチャップ","ソース","だし","出汁","片栗粉","小麦粉","パン粉","にんにく","生姜","しょうが","ごま","コンソメ","鶏がら","スープの素","顆粒","はちみつ","オイスター","めんつゆ","ポン酢"];
+function isSeasoning(name){ return SEASONING.some(s=>name.includes(s)); }
+// 手順文と材料の連動：表記ゆれ（こま切れ/もも/木綿 等）を吸収して照合
+function ingKeywords(name){
+  const ks=new Set([name]);
+  let core=name;
+  ["こま切れ","切れ","おろし","木綿","絹ごし","絹","粗びき","粗","刻み","みじん切り","みじん","薄切り","ひき","無塩","溶き","すりおろし"].forEach(q=>core=core.split(q).join(""));
+  if(core.length>=2) ks.add(core);
+  if(name.includes("牛")) ks.add("牛肉");
+  if(name.includes("鶏")) ks.add("鶏肉");
+  if(name.includes("豚")) ks.add("豚肉");
+  if(/油$/.test(name)) ks.add("油");
+  return [...ks].filter(k=>k.length>=1);
+}
+function stepUsesIngredient(step, ing){
+  if(!ing.name||!step) return false;
+  // 材料名・正規化した芯・同義語のいずれかが手順文に含まれれば連動（卵など1文字も対象）
+  return ingKeywords(ing.name).some(k=> step.includes(k));
+}
+function estimatePFC(r){
+  let kcal=0,P=0,F=0,C=0;
+  for(const ing of r.ingredients){
+    if(ing.qty==null) continue;
+    const v=nutFor(ing.name); if(!v) continue;
+    const [k,p,f,c,each,tbsp]=v;
+    let grams;
+    if(GRAM[ing.unit]!=null) grams=ing.qty*GRAM[ing.unit];
+    else if(ing.unit==="大さじ") grams=ing.qty*(tbsp||15);
+    else if(ing.unit==="小さじ") grams=ing.qty*((tbsp||15)/3);
+    else grams=ing.qty*(each||60); // 個・本・枚・丁など
+    const g100=grams/100;
+    kcal+=k*g100; P+=p*g100; F+=f*g100; C+=c*g100;
+  }
+  const d=r.base||1;
+  return { kcal:Math.round(kcal/d), P:Math.round(P/d), F:Math.round(F/d), C:Math.round(C/d) };
+}
+
+// ============ キャプション解析（端末内） ============
+function toHalf(s){ return s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/／/g,"/").replace(/　/g," "); }
+function pNum(s){ s=toHalf(s).trim(); if(s.includes("/")){const[a,b]=s.split("/").map(Number); if(b)return a/b;} const n=parseFloat(s); return isNaN(n)?null:n; }
+const VAGUE=["適量","少々","ひとつまみ","お好み","適宜"];
+const UNIT_AFTER=["g","ml","cc","kg","L","個","本","枚","片","杯","合","株","袋","缶","パック","玉","束","cm","gr","丁"];
+function pAmount(tok){ tok=toHalf(tok).trim(); if(VAGUE.some(v=>tok.includes(v)))return{qty:null,unit:""};
+  let m=tok.match(/^(大さじ|小さじ)\s*([0-9]+(?:\/[0-9]+)?(?:\.[0-9]+)?)/); if(m)return{qty:pNum(m[2]),unit:m[1]};
+  m=tok.match(/^([0-9]+(?:\/[0-9]+)?(?:\.[0-9]+)?)\s*([^\s]*)$/); if(m){let u=m[2]||""; if(u&&!UNIT_AFTER.includes(u))u=u.replace(/[^\wぁ-んァ-ンー一-龥]/g,"")||u; return{qty:pNum(m[1]),unit:u};} return null; }
+function cLine(l){ return l.replace(/^[\s・･•\-\*●○◆■▶︎▷☆★>＞]+/,"").trim(); }
+function stripStep(l){ return l.replace(/^\s*(?:[①-⑳❶-❿]|[0-9０-９]+\s*[．.\)）、。:：]|[0-9０-９]+(?=\s))\s*/,"").trim(); }
+const isIngHd=l=>/材料|ざいりょう/.test(l), isStepHd=l=>/作り方|作りかた|つくり方|手順|工程/.test(l);
+function parseCaption(text){ const lines=text.split(/\r?\n/); let mode=null,name="",base=2; const ings=[],steps=[];
+  for(const raw of lines){ const line=raw.trim(); if(!line||/^[#＃]/.test(line))continue;
+    if(!name&&mode===null&&!isIngHd(line)&&!isStepHd(line)){ const cand=line.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}【】\[\]]/gu,"").trim(); if(cand.length>=2&&!pAmount(cLine(line)))name=cand; }
+    if(isIngHd(line)){ mode="ing"; const m=toHalf(line).match(/([0-9]+)\s*人(前|分)/); if(m)base=parseInt(m[1],10); continue; }
+    if(isStepHd(line)){ mode="step"; continue; }
+    if(mode==="ing"){ const b=cLine(line); if(!b)continue; const tk=b.split(/\s+|:|：/).filter(Boolean);
+      if(tk.length>=2){ const p=pAmount(tk[tk.length-1]); if(p){ ings.push({name:tk.slice(0,-1).join(" "),qty:p.qty,unit:p.unit}); continue; } }
+      if(b.length<=12)ings.push({name:b,qty:null,unit:""}); }
+    else if(mode==="step"){ const b=stripStep(cLine(line)); if(b.length>=2)steps.push(b); } }
+  return{name:name||"取り込んだレシピ",base,ingredients:ings,steps}; }
+
+// 過剰セグメンテーションの自動マージ（レンジ問題対策）: 短い手順や自明な連続動作を1手順に統合
+const MERGE_VERBS=/(みじん切り|切る|カット|入れる|加える|混ぜる|和える|味付け|ふる|まぶす)/;
+function mergeSteps(steps){
+  if(steps.length<=3) return steps.slice();
+  const out=[], mergedFlag=[];
+  for(let s of steps){
+    s=s.trim();
+    const li=out.length-1, prev=out[li];
+    // 連鎖を防ぐ（統合済みの手順にはさらに足さない）＋合計長を制限して読みやすさを保つ
+    const canMerge = prev && !mergedFlag[li]
+      && s.length<=14 && prev.length<=22 && (prev.length+s.length)<=36
+      && MERGE_VERBS.test(prev) && MERGE_VERBS.test(s);
+    if(canMerge){ out[li]=prev.replace(/[。\.]?$/,"")+"、"+s; mergedFlag[li]=true; }
+    else { out.push(s); mergedFlag.push(false); }
+  }
+  return out.map(s=>s.replace(/、$/,""));
+}
+
+// ============ URLからレシピ取得（無料の公開プロキシ → schema.org/Recipe 解析） ============
+const CORS_PROXIES=[
+  u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),
+  u=>"https://corsproxy.io/?url="+encodeURIComponent(u),
+];
+async function fetchText(url){
+  for(const mk of CORS_PROXIES){ try{ const r=await fetch(mk(url)); if(r.ok){ const t=await r.text(); if(t&&t.length>50) return t; } }catch(e){} }
+  return null;
+}
+async function fetchReadable(url){ try{ const r=await fetch("https://r.jina.ai/"+url); if(r.ok){ const t=await r.text(); if(t&&t.length>50) return t; } }catch(e){} return null; }
+function parseYield(y){ if(y==null)return 2; if(Array.isArray(y))y=y[0]; const m=toHalf(String(y)).match(/([0-9]+)/); return m?Math.max(1,parseInt(m[1],10)):2; }
+function parseIngredientLine(raw){
+  let body=cLine(String(raw)).replace(/\s+/g," ").trim(); if(!body)return null;
+  const m=body.match(/((?:大さじ|小さじ)?\s*[0-9０-９]+(?:\/[0-9]+)?(?:\.[0-9]+)?\s*[^\s0-9０-９]{0,4}|適量|少々|ひとつまみ|お好み[^\s]*|適宜)$/);
+  if(m){ const amt=m[1].trim(); const name=body.slice(0,body.length-m[1].length).trim(); const p=pAmount(amt); if(name&&p) return {name,qty:p.qty,unit:p.unit}; }
+  return {name:body,qty:null,unit:""};
+}
+function flattenInstructions(ins){
+  const steps=[]; const add=x=>{ if(!x)return;
+    if(typeof x==="string"){ x.split(/\r?\n/).map(s=>s.trim()).filter(s=>s.length>=2).forEach(s=>steps.push(stripStep(s))); }
+    else if(Array.isArray(x)){ x.forEach(add); }
+    else if(typeof x==="object"){ if(x.itemListElement) add(x.itemListElement); else if(x.text) steps.push(String(x.text).trim()); else if(x.name) steps.push(String(x.name).trim()); } };
+  add(ins); return steps.filter(s=>s.length>=2);
+}
+function findRecipeNode(json){
+  let found=null;
+  const walk=o=>{ if(found||!o||typeof o!=="object")return;
+    const t=o["@type"]; if(t&&(t==="Recipe"||(Array.isArray(t)&&t.includes("Recipe")))){ found=o; return; }
+    if(o["@graph"]) walk(o["@graph"]);
+    for(const v of Object.values(o)){ if(found)break; if(Array.isArray(v))v.forEach(walk); else if(v&&typeof v==="object")walk(v); } };
+  if(Array.isArray(json)) json.forEach(walk); else walk(json);
+  return found;
+}
+function extractRecipeFromHTML(html, url){
+  let doc; try{ doc=new DOMParser().parseFromString(html,"text/html"); }catch(e){ return null; }
+  for(const sc of doc.querySelectorAll('script[type="application/ld+json"]')){
+    let json; try{ json=JSON.parse(sc.textContent.trim()); }catch(e){ continue; }
+    const node=findRecipeNode(json); if(!node) continue;
+    const name=(node.name||doc.title||"取り込んだレシピ").toString().trim();
+    const base=parseYield(node.recipeYield);
+    const ings=[].concat(node.recipeIngredient||node.ingredients||[]).map(parseIngredientLine).filter(x=>x&&x.name);
+    const steps=flattenInstructions(node.recipeInstructions);
+    if(ings.length||steps.length) return {name,base,ingredients:ings,steps,sourceURL:url,notes:""};
+  }
+  return null;
+}
+// SNS投稿ページから本文テキスト（キャプション等）を集める
+function captionFromHTML(html){
+  try{ const doc=new DOMParser().parseFromString(html,"text/html");
+    const pick=sel=>{ const el=doc.querySelector(sel); return el&&(el.content||el.textContent)||""; };
+    return [pick('meta[property="og:title"]'), pick('meta[name="description"]'), pick('meta[property="og:description"]')].filter(Boolean).join("\n");
+  }catch(e){ return ""; }
+}
+// 無料の Gemini API（テキスト解析のみ）で材料・手順を構造化
+async function geminiExtract(text){
+  const key=(localStorage.getItem("mr.geminiKey")||"").trim();
+  if(!key) throw new Error("no-key");
+  const prompt="次のSNS投稿やレシピ文から日本語の料理レシピを抽出してください。材料は name・quantity(数値、無ければnull)・unit(単位、無ければ空文字)。手順は文の配列。人数は servings(数値)。該当情報が無ければ空配列で。JSONのみを出力:\n"+
+    '{"name":"","servings":2,"ingredients":[{"name":"","quantity":null,"unit":""}],"steps":[""]}\n---\n'+String(text).slice(0,6000);
+  const url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(key);
+  const res=await fetch(url,{ method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig:{ temperature:0.2, responseMimeType:"application/json" } }) });
+  if(!res.ok) throw new Error("gemini "+res.status);
+  const data=await res.json();
+  const out=(((data.candidates||[])[0]||{}).content||{}).parts?.[0]?.text || "";
+  const j=JSON.parse(out);
+  return { name:(j.name||"取り込んだレシピ").toString().trim(), base:parseInt(j.servings)||2,
+    ingredients:(j.ingredients||[]).map(i=>({name:(i.name||"").toString().trim(), qty:(i.quantity==null||i.quantity==="")?null:(Number(i.quantity)||null), unit:(i.unit||"").toString().trim()})).filter(i=>i.name),
+    steps:(j.steps||[]).map(s=>String(s).trim()).filter(Boolean), sourceURL:"" };
+}
+async function importFromURL(url){
+  const html=await fetchText(url);
+  // レシピサイト（schema.org/Recipe）はそのまま構造化
+  if(html){ const r=extractRecipeFromHTML(html,url); if(r) return r; }
+  // SNS等：本文テキストを集める（og:description＋本文リーダー）
+  let text=captionFromHTML(html||"");
+  const readable=await fetchReadable(url); if(readable) text += "\n"+readable;
+  text=text.trim();
+  if(!text) throw new Error("本文を取得できませんでした");
+  // AIキーがあれば Gemini で構造化、無ければ端末内パーサ
+  if((localStorage.getItem("mr.geminiKey")||"").trim()){
+    try{ const g=await geminiExtract(text); g.sourceURL=url; if(g.ingredients.length||g.steps.length) return g; }catch(e){ console.warn("gemini fail", e); }
+  }
+  const r=parseCaption(text); r.sourceURL=url; return r;
+}
+
+// ============ アイコン ============
+const I={
+  chev:'<svg width="9" height="15" viewBox="0 0 9 15" fill="none"><path d="M1 1l6 6.5L1 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  back:'<svg width="12" height="18" viewBox="0 0 12 18" fill="none"><path d="M10 1L2 9l8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plus:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  minus:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  plusS:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  clock:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.2l2 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  link:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M6.5 9.5l3-3M6 5H4a3 3 0 000 6h2M10 11h2a3 3 0 000-6h-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  pencil:'<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M13.5 3.5l3 3L7 16l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  starF:'<svg width="18" height="18" viewBox="0 0 22 22" fill="currentColor"><path d="M11 2l2.6 5.6 6.1.7-4.5 4.1 1.2 6L11 15.6 5.6 18.5l1.2-6L2.3 8.3l6.1-.7z"/></svg>',
+  starO:'<svg width="18" height="18" viewBox="0 0 22 22" fill="none"><path d="M11 3l2.4 5.2 5.6.6-4.2 3.8 1.1 5.6L11 15.4 6.1 18.2l1.1-5.6L3 8.8l5.6-.6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  cook:'<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 8a6 6 0 0112 0M3 8h14M5 8v6a2 2 0 002 2h6a2 2 0 002-2V8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cart:'<svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M3 3h2l2 11h9l2-8H6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="18" r="1.4" fill="currentColor"/><circle cx="16" cy="18" r="1.4" fill="currentColor"/></svg>',
+  grid:'<svg width="20" height="20" viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.7"/><rect x="12" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="12" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.7"/><rect x="12" y="12" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.7"/></svg>',
+  rows:'<svg width="20" height="20" viewBox="0 0 22 22" fill="none"><rect x="3" y="4" width="16" height="4" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="14" width="16" height="4" rx="2" stroke="currentColor" stroke-width="1.6"/></svg>',
+  plate:'<svg width="20" height="20" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.6"/><circle cx="11" cy="11" r="4" stroke="currentColor" stroke-width="1.6"/></svg>',
+  check:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.5 3.5L13 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  x:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  sparkle:'<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0l1.6 4.4L14 6l-4.4 1.6L8 12l-1.6-4.4L2 6l4.4-1.6z"/></svg>',
+  gear:'<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5v2M10 15.5v2M17.5 10h-2M4.5 10h-2M15 5l-1.4 1.4M6.4 13.6L5 15M15 15l-1.4-1.4M6.4 6.4L5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  arrowL:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 2L4 8l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  arrowR:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  clip:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="4" y="2" width="10" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 2h4v2H7z" fill="currentColor"/></svg>',
+  tag:'<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3 4h6l8 8-6 6-8-8V4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6.5" cy="7.5" r="1.2" fill="currentColor"/></svg>',
+};
+const thumbBG = h => `background:linear-gradient(150deg, hsl(${h} 70% 62%), hsl(${(h+40)%360} 65% 50%));`;
+// 写真があれば写真、なければグラデ＋絵文字
+function tileStyle(r){ return r.photo ? `background-image:url('${r.photo}');background-size:cover;background-position:center` : thumbBG(r.hue); }
+const EMOJIS=["🍚","🍜","🍝","🍲","🥘","🍛","🍳","🥗","🍗","🍖","🥩","🐟","🍤","🍱","🌮","🥪","🍔","🍕","🍰","🍮","🥟","🍙","🍢","🥞"];
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ホーム見出し用のロゴ（スタック・ワードマーク）
+const LOGO_MARK = `<svg viewBox="0 0 150 58" style="height:40px;display:block" aria-label="Memory Recipe">
+  <text x="75" y="19" text-anchor="middle" style="font-family:var(--sf-rounded);font-weight:800;letter-spacing:1.5px;fill:currentColor" font-size="19">MEMORY</text>
+  <line x1="22" y1="30" x2="57" y2="30" style="stroke:var(--accent)" stroke-width="2.4"/>
+  <g style="stroke:var(--accent);fill:none" stroke-width="2.4" stroke-linecap="round"><path d="M71 25v5M75 25v5M79 25v5M71 30h8M75 30v6"/></g>
+  <line x1="93" y1="30" x2="128" y2="30" style="stroke:var(--accent)" stroke-width="2.4"/>
+  <text x="75" y="51" text-anchor="middle" style="font-family:var(--sf-rounded);font-weight:800;letter-spacing:5.4px;fill:currentColor" font-size="19">RECIPE</text>
+</svg>`;
+
+// ============ 状態 ============
+let S = { tab:"recipes", view:"list", screen:null, id:null, target:2, done:new Set(), stepIdx:0, cookAllIng:false, anim:null,
+          filter:"all", menu:false, sheet:null, mainIdx:0, sideIdx:0,
+          mealSlot:"lunch", meals:{morning:{main:[],side:[]},lunch:{main:[],side:[]},dinner:{main:[],side:[]}}, pickKind:null, confirmItems:[],
+          shop:[], importMode:"text", caption:"", url:"", parsed:null, mergeOn:true, importLoading:false, importError:null,
+          editName:"", editTags:new Set(), editFav:false, delArmed:false, newTag:"",
+          editEmoji:"🍽", editPhoto:null, editKind:"主菜", iconGrid:false, editIngs:[], editSteps:[] };
+const app=document.getElementById("app"), screenEl=document.getElementById("screen");
+const byId=id=>RECIPES.find(r=>r.id===id);
+
+function render(){
+  app.style.transform=""; app.style.opacity=""; app.style.transition=""; app.style.transformOrigin=""; screenEl.style.touchAction="";
+  persist();
+  if(S.screen==="cook"){ app.innerHTML=renderCook(); if(S.anim){ const cs=app.querySelector(".cook-stage"); if(cs)cs.classList.add(S.anim); S.anim=null; } wire(); return; }
+  if(S.screen==="detail"){ app.innerHTML=renderDetail(); }
+  else app.innerHTML=renderTab();
+  if(S.anim){ const v=app.querySelector(".view"); if(v)v.classList.add(S.anim); S.anim=null; }
+  if(S.menu) app.insertAdjacentHTML("beforeend", renderMenu());
+  if(S.sheet==="import") app.insertAdjacentHTML("beforeend", renderImport());
+  if(S.sheet==="edit") app.insertAdjacentHTML("beforeend", renderEdit());
+  if(S.sheet==="tags") app.insertAdjacentHTML("beforeend", renderTagEditor());
+  if(S.sheet==="pick") app.insertAdjacentHTML("beforeend", renderPick());
+  if(S.sheet==="confirm") app.insertAdjacentHTML("beforeend", renderConfirm());
+  if(S.sheet==="settings") app.insertAdjacentHTML("beforeend", renderSettings());
+  wire();
+}
+
+// ---------- タブ枠 ----------
+function renderTab(){
+  let body="", fab="", right="";
+  if(S.tab==="recipes"){ body=renderRecipes(); fab=`<button class="fab" data-menu>${I.plus}</button>`;
+    right=`<div class="vtoggle"><button class="${S.view==='list'?'on':''}" data-view="list">${I.rows}</button><button class="${S.view==='card'?'on':''}" data-view="card">${I.grid}</button></div>`; }
+  else if(S.tab==="meal"){ body=renderMeal(); }
+  else { body=renderShop(); }
+  const badge = S.shop.filter(s=>!s.checked).length;
+  const labels={recipes:"レシピ",meal:"献立",shop:"買い物"}, licon={recipes:I.grid,meal:I.plate,shop:I.cart};
+  return `
+    <div class="nav" id="nav"><div class="nav-top nav-grid">
+      <span class="nav-eyebrow">${licon[S.tab]} ${labels[S.tab]}</span>
+      <div class="nav-logo">${LOGO_MARK}</div>
+      <div class="nav-right">${right}</div>
+    </div></div>
+    <div class="body" id="body"><div class="view">${body}</div></div>
+    ${fab}
+    <div class="tabs">
+      <button class="tab ${S.tab==='recipes'?'on':''}" data-tab="recipes">${I.grid}<span>レシピ</span></button>
+      <button class="tab ${S.tab==='meal'?'on':''}" data-tab="meal">${I.plate}<span>献立</span></button>
+      <button class="tab ${S.tab==='shop'?'on':''}" data-tab="shop">${I.cart}${badge?`<span class="badge">${badge}</span>`:""}<span>買い物</span></button>
+    </div>`;
+}
+
+// ---------- レシピ一覧（リスト / カード切り替え） ----------
+function pfcBar(n,cls){ const tot=Math.max(1,n.P*4+n.F*9+n.C*4);
+  return `<span class="pfc-bar ${cls||''}"><i style="background:var(--p);width:${n.P*4/tot*100}%"></i><i style="background:var(--f);width:${n.F*9/tot*100}%"></i><i style="background:var(--c);width:${n.C*4/tot*100}%"></i></span>`; }
+function renderRecipes(){
+  const chips = [`<button class="fchip fav ${S.filter==='fav'?'on':''}" data-filter="fav">${I.starF} お気に入り</button>`,
+    `<button class="fchip ${S.filter==='all'?'on':''}" data-filter="all">すべて</button>`]
+    .concat(ALL_TAGS.map(t=>`<button class="fchip ${S.filter===t?'on':''}" data-filter="${esc(t)}">${esc(t)}</button>`)).join("");
+  let list = RECIPES.slice();
+  if(S.filter==="fav") list=list.filter(r=>r.fav);
+  else if(S.filter!=="all") list=list.filter(r=>r.tags.includes(S.filter));
+
+  let body;
+  if(list.length===0){ body=`<div class="empty"><div class="big">🍽</div>該当するレシピがありません</div>`; }
+  else if(S.view==="list"){ body=`<div class="group" style="margin:10px 16px 0;padding:2px 0">${list.map(listRow).join("")}</div>`; }
+  else { body=`<div class="grid">${list.map(card2).join("")}</div>`; }
+  return `<div class="chips-row">${chips}</div>${body}<div class="pad"></div>`;
+}
+function listRow(r){
+  const n=estimatePFC(r);
+  return `<button class="lrow" data-open="${r.id}">
+    <span class="ltile" style="${tileStyle(r)}">${r.photo?'':r.emoji}</span>
+    <span class="linfo">
+      <div class="lt">${esc(r.name)}</div>
+      <div class="lmeta"><span>${I.clock} ${r.time}分</span><span class="kcal">${n.kcal}kcal</span>${pfcBar(n,'mini')}${r.source?`<span style="color:var(--accent)">${I.link}</span>`:""}</div>
+    </span>
+    <span class="lstar ${r.fav?'on':''}" data-fav="${r.id}">${r.fav?I.starF:I.starO}</span>
+  </button>`;
+}
+function card2(r){
+  const n=estimatePFC(r);
+  if(r.photo){
+    return `<button class="card2 has-img" data-open="${r.id}">
+      <div class="c2img" style="background-image:url('${r.photo}')"><span class="c2fav ${r.fav?'on':''}" data-fav="${r.id}">${r.fav?I.starF:I.starO}</span></div>
+      <div class="c2body"><div class="c2t">${esc(r.name)}</div>
+        <div class="c2meta"><span>${I.clock} ${r.time}分</span><span class="kcal">${n.kcal}kcal</span></div>${pfcBar(n)}</div>
+    </button>`;
+  }
+  return `<button class="card2" data-open="${r.id}">
+    <span class="strip" style="background:hsl(${r.hue} 62% 52%)"></span>
+    <span class="c2emoji">${r.emoji}</span>
+    <span class="c2fav ${r.fav?'on':''}" data-fav="${r.id}">${r.fav?I.starF:I.starO}</span>
+    <div class="c2t">${esc(r.name)}</div>
+    <div class="c2meta"><span>${I.clock} ${r.time}分</span><span class="kcal">${n.kcal}kcal</span></div>
+    ${pfcBar(n)}
+  </button>`;
+}
+
+// ---------- 詳細 ----------
+function renderDetail(){
+  const r=byId(S.id), t=S.target, n=estimatePFC({...r,base:1}); // per 1人前基準で表示は下で割る
+  const per=estimatePFC(r);
+  const ings=r.ingredients.map(ing=>{ const sf=ing.scalable===false,b=sf?t:r.base;
+    return `<div class="ing"><span class="name">${esc(ing.name)}${sf&&ing.qty!=null?'<span class="fixed-tag">固定</span>':""}</span><span class="amt" data-amt>${fmtU(ing.qty,ing.unit,b,t)}</span></div>`; }).join("");
+  const steps=r.steps.map((s,i)=>{ const d=S.done.has(i);
+    return `<button class="step ${d?'done':''}" data-step="${i}"><span class="step-num">${d?I.check:(i+1)}</span><span class="step-text">${esc(s)}</span></button>`; }).join("");
+  const quick=[1,2,3,4,6].map(x=>`<button data-q="${x}" class="${t===x?'on':''}">${x}</button>`).join("");
+  const conv=t!==r.base?`<div style="margin-top:12px;font-size:12.5px;color:var(--text-2)">${I.sparkle} 基準 ${r.base}人前から換算中</div>`:"";
+  const tags=r.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("");
+  const tot=Math.max(1,per.P*4+per.F*9+per.C*4);
+  const bar=(lab,val,g,col)=>`<div class="pfc-line"><span class="lab">${lab}</span><span class="track"><span class="fill" style="width:${val/tot*100}%;background:${col}"></span></span><span class="g">${g}g</span></div>`;
+  const src=r.source?`<div class="section-hd">出典</div><div class="group"><div class="link-row" data-src>${I.link}<span class="u">${esc(r.source)}</span></div></div>`:"";
+  return `
+    <div class="nav" id="nav"><div class="nav-top">
+      <button class="nav-btn" data-back>${I.back}<span>レシピ</span></button>
+      <div class="nav-title-sm">${esc(r.name)}</div>
+      <button class="nav-btn right" data-fav="${r.id}" style="color:${r.fav?'var(--gold)':'var(--text-3)'}">${r.fav?I.starF:I.starO}</button>
+    </div></div>
+    <div class="body" id="body"><div class="view">
+      ${tags?`<div class="tagline">${tags}</div>`:""}
+      <div class="pfc-card">
+        <div class="pfc-kcal"><div class="n">${per.kcal}</div><div class="u">kcal</div><div class="per">1人前あたり（概算）</div></div>
+        <div class="pfc-list">${bar("たんぱく質",per.P*4,per.P,"var(--p)")}${bar("脂質",per.F*9,per.F,"var(--f)")}${bar("炭水化物",per.C*4,per.C,"var(--c)")}</div>
+      </div>
+      <div class="section-hd">作りたい量</div>
+      <div class="serv-card">
+        <div class="serv-top"><span class="serv-num">${t}</span><span class="serv-unit">人前</span>
+          <span class="stepper"><button data-delta="-1" ${t<=1?"disabled":""}>${I.minus}</button><span class="divider"></span><button data-delta="1" ${t>=50?"disabled":""}>${I.plusS}</button></span></div>
+        <div class="quick">${quick}</div>${conv}
+      </div>
+      <div class="section-hd">材料（${t}人前）</div><div class="group" style="padding:2px 0">${ings}</div>
+      <div class="section-hd">手順</div><div class="group" style="padding:2px 0">${steps}</div>
+      ${src}
+      <div class="actions"><button class="btn" data-addshop>${I.cart} 買い物へ</button><button class="btn accent" data-cook>${I.cook} 調理を開始</button></div>
+      <div class="actions" style="padding-top:0"><button class="btn" data-edit>${I.pencil} 編集</button><button class="btn danger" data-del>削除</button></div>
+      <div style="height:20px"></div>
+    </div></div>`;
+}
+
+// ---------- クッキング・シネマモード ----------
+function renderCook(){
+  const r=byId(S.id), t=S.target, i=S.stepIdx, total=r.steps.length;
+  const pct=Math.round((i)/total*100);
+  const last=i>=total-1;
+  // この手順で使う材料（表記ゆれを吸収して照合）
+  const ingLine=(ing)=>{const sf=ing.scalable===false,b=sf?t:r.base;return `<div class="r"><span>${esc(ing.name)}</span><span class="a">${fmtU(ing.qty,ing.unit,b,t)}</span></div>`;};
+  const rel=r.ingredients.filter(ing=>stepUsesIngredient(r.steps[i], ing));
+  const relHtml=rel.length?`<div class="cook-ings"><div class="h">この手順で使う材料</div>${rel.map(ingLine).join("")}</div>`:"";
+  const allHtml=S.cookAllIng?`<div class="cook-ings"><div class="h">材料（全体・${t}人前）</div>${r.ingredients.map(ingLine).join("")}</div>`:"";
+  const allToggle=`<button class="pbtn" data-cookall style="margin-top:14px;align-self:center">${S.cookAllIng?"閉じる":(rel.length?"材料をすべて見る":"この手順の材料を表示")}</button>`;
+  return `<div class="cook">
+    <div class="cook-top">
+      <button class="cook-close" data-cookclose>${I.x}</button>
+      <div class="cook-serv">
+        <button data-cdelta="-1">${I.minus}</button><span class="v">${t}人前</span><button data-cdelta="1">${I.plusS}</button>
+      </div>
+    </div>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="cook-count">STEP ${i+1} / ${total}</div>
+    <div class="cook-stage">
+      <div class="cook-badge">${i+1}</div>
+      <div class="cook-text">${esc(r.steps[i])}</div>
+      ${relHtml}
+      ${allHtml}
+      ${allToggle}
+    </div>
+    <div class="cook-nav">
+      <button class="prev" data-cprev ${i===0?"disabled style=opacity:.4":""}>${I.arrowL}</button>
+      <button class="next ${last?'done':''}" data-cnext>${last?"完成！ ✓":"次へ "+ '&rarr;'}</button>
+    </div>
+    <div class="keepawake">${I.sparkle} 調理中は画面が消えません（常時点灯）</div>
+  </div>`;
+}
+
+// ---------- 献立ペアリング（朝/昼/夜 ＋ 主菜・副菜を選択追加） ----------
+function renderMeal(){
+  const slots=[["morning","朝 Morning"],["lunch","昼 Lunch"],["dinner","夜 Dinner"]];
+  const seg=slots.map(([k,l])=>`<button data-slot="${k}" class="${S.mealSlot===k?'on':''}">${l}</button>`).join("");
+  const m=S.meals[S.mealSlot];
+  const dishRow=(it,kind)=>{ const r=byId(it.id); if(!r)return""; const per=estimatePFC(r).kcal;
+    return `<div class="lrow" style="cursor:default">
+      <span class="ltile" style="${tileStyle(r)}">${r.photo?'':r.emoji}</span>
+      <span class="linfo"><div class="lt">${esc(r.name)}</div>
+        <div class="lmeta"><span class="mini-step"><button data-servd="${kind}|${it.id}|-1">${I.minus}</button><span class="v">${it.servings}人前</span><button data-servd="${kind}|${it.id}|1">${I.plusS}</button></span><span class="kcal">${per*it.servings}kcal</span></div>
+      </span>
+      <button class="lstar" style="color:var(--danger)" data-mealremove="${kind}|${it.id}">${I.x}</button></div>`; };
+  const sec=(arr,kind,label)=>`<div class="section-hd" style="justify-content:space-between;padding-right:18px"><span>${label}</span><button class="hd-add" data-addmeal="${kind}">${I.plusS}</button></div>
+    <div class="group" style="padding:2px 0">${arr.length?arr.map(it=>dishRow(it,kind)).join(""):`<button class="lrow" data-addmeal="${kind}" style="justify-content:flex-start;gap:9px;padding:15px 16px;color:var(--text-3);font-size:14px"><span style="color:var(--accent);display:flex">${I.plusS}</span>${label}を選ぶ</button>`}</div>`;
+  let totalK=0; [...m.main,...m.side].forEach(it=>{const r=byId(it.id); if(r)totalK+=estimatePFC(r).kcal*it.servings;});
+  const has = m.main.length+m.side.length>0;
+  return `<div class="seg" style="margin:12px 16px 6px">${seg}</div>
+    ${sec(m.main,"main","主菜")}
+    ${sec(m.side,"side","副菜・汁物")}
+    ${has?`<div style="text-align:center;color:var(--text-2);font-size:13px;margin:18px 0 4px">この献立の合計 <b style="color:var(--text);font-family:var(--sf-rounded)">${totalK}kcal</b></div>
+    <div class="actions"><button class="btn accent" data-mealshop>${I.cart} この献立の材料を買い物へ</button></div>`
+    :`<div class="footnote" style="text-align:center;padding:22px">「主菜を追加」「副菜を追加」から、保存済みレシピを選んで献立を組み立てましょう。</div>`}
+    <div class="pad"></div>`;
+}
+
+// 献立に追加する料理を選ぶピッカー
+function renderPick(){
+  const kind=S.pickKind;
+  const list=RECIPES.filter(r=> kind==="main" ? r.kind==="主菜" : r.kind!=="主菜");
+  const rows=list.map(r=>{ const n=estimatePFC(r);
+    return `<button class="lrow" data-pick="${r.id}"><span class="ltile" style="${tileStyle(r)}">${r.photo?'':r.emoji}</span>
+      <span class="linfo"><div class="lt">${esc(r.name)}</div><div class="lmeta"><span>${I.clock} ${r.time}分</span><span class="kcal">${n.kcal}kcal</span></div></span>
+      <span style="color:var(--accent);padding-right:14px">${I.plusS}</span></button>`; }).join("")
+    || `<div style="padding:16px;color:var(--text-3);font-size:14px">候補がありません</div>`;
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim"><div class="grabber"></div>
+    <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>${kind==="main"?"主菜":"副菜・汁物"}を選ぶ</h3><span style="min-width:56px"></span></div>
+    <div class="sheet-body"><div class="group" style="margin:8px 16px 0;padding:2px 0">${rows}</div><div style="height:24px"></div></div>
+  </div></div>`;
+}
+
+// 買い物リストへ追加する前の確認（調味料は既定OFF＝家にある前提、切らした物だけON）
+function openConfirm(list){
+  const map=new Map();
+  for(const {r,servings} of list){
+    for(const ing of r.ingredients){
+      if(!ing.name) continue;
+      const amt = ing.qty!=null ? fmtU(ing.qty,ing.unit,r.base,servings) : "適量";
+      const seasoning=isSeasoning(ing.name);
+      if(!map.has(ing.name)) map.set(ing.name,{name:ing.name,amt,seasoning,checked:!seasoning});
+    }
+  }
+  if(map.size===0){ toast("追加できる材料がありません"); return; }
+  S.confirmItems=[...map.values()]; S.sheet="confirm"; render();
+}
+function renderConfirm(){
+  const items=S.confirmItems;
+  const fresh=items.filter(i=>!i.seasoning), seas=items.filter(i=>i.seasoning);
+  const row=i=>`<div class="shop-item ${i.checked?'on':''}" data-confitem="${items.indexOf(i)}"><span class="checkbox">${i.checked?I.check:""}</span><span class="s-name">${esc(i.name)}</span>${i.amt?`<span class="s-amt">${esc(i.amt)}</span>`:""}</div>`;
+  const cnt=items.filter(i=>i.checked).length;
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim"><div class="grabber"></div>
+    <div class="sheet-nav"><button class="nav-btn" data-close>キャンセル</button><h3>買い物リストへ追加</h3><button class="nav-btn right" style="font-weight:700" data-confadd>追加${cnt?`(${cnt})`:""}</button></div>
+    <div class="sheet-body">
+      <div class="section-hd">食材</div><div class="group" style="padding:2px 0">${fresh.length?fresh.map(row).join(""):`<div style="padding:14px 16px;color:var(--text-3);font-size:14px">なし</div>`}</div>
+      <div class="section-hd">調味料・常備品（切らしている物だけチェック）</div><div class="group" style="padding:2px 0">${seas.length?seas.map(row).join(""):`<div style="padding:14px 16px;color:var(--text-3);font-size:14px">なし</div>`}</div>
+      <div class="footnote">家にある調味料はOFFのままでOK。チェックした物だけリストに追加します。人数を変えると分量も自動換算されます。</div>
+      <div style="height:20px"></div>
+    </div></div></div>`;
+}
+
+// ---------- 買い物リスト ----------
+function renderShop(){
+  if(S.shop.length===0) return `<div class="empty"><div class="big">🛒</div>買い物リストは空です<br><span style="font-size:13px">レシピ詳細や献立から材料を追加できます</span></div>`;
+  const remain=S.shop.filter(s=>!s.checked), done=S.shop.filter(s=>s.checked);
+  const row=(it,idx)=>`<div class="shop-item ${it.checked?'on':''}" data-shop="${idx}"><span class="checkbox">${it.checked?I.check:""}</span><span class="s-name">${esc(it.name)}</span>${it.amt?`<span class="s-amt">${esc(it.amt)}</span>`:""}</div>`;
+  let h=`<div class="section-hd">未購入 ${remain.length}</div><div class="group">${remain.map(it=>row(it,S.shop.indexOf(it))).join("")||'<div style="padding:16px;color:var(--text-3);font-size:14px">すべて購入済み</div>'}</div>`;
+  if(done.length) h+=`<div class="section-hd">購入済み ${done.length}</div><div class="group">${done.map(it=>row(it,S.shop.indexOf(it))).join("")}</div>`;
+  h+=`<div class="actions"><button class="btn" data-clearchecked>購入済みを消す</button><button class="btn danger" data-clearall>すべて消す</button></div><div class="pad"></div>`;
+  return h;
+}
+
+// ---------- メニュー ----------
+function renderMenu(){ return `<div class="menu pop-anim" id="menu">
+  <button data-new>手動でレシピを追加 ${I.pencil}</button>
+  <button data-import>URL・テキストから取り込む ${I.link}</button>
+  <button data-tags>カテゴリ（タグ）を追加・編集 ${I.tag}</button>
+  <button data-settings>設定（テーマ・データ） ${I.gear}</button></div>`; }
+
+// ---------- 取り込みシート ----------
+function renderImport(){
+  const textMode=S.importMode==="text";
+  let prev="";
+  if(S.parsed){
+    let steps=S.parsed.steps;
+    const merged=S.mergeOn?mergeSteps(steps):steps;
+    const savedN=steps.length-merged.length;
+    prev=`<div class="preview">
+      <div class="p-hd">${I.sparkle}<span>解析できました</span><span style="color:var(--text-3);font-weight:600;font-size:12px;margin-left:auto">「${esc(S.parsed.name)}」・${S.parsed.base}人前</span></div>
+      <div class="toggle-row" style="margin:12px 16px 4px"><div class="t">手順を自動でまとめる<small>細切れな手順を1つに統合（レンジ料理対策）</small></div><div class="switch ${S.mergeOn?'on':''}" data-mergetoggle></div></div>
+      ${savedN>0?`<div class="merge-note">${savedN}ステップを統合しました（${steps.length}→${merged.length}）</div>`:""}
+      <div class="p-sub">材料 ${S.parsed.ingredients.length}件</div>${S.parsed.ingredients.map(i=>`<div class="p-item"><span>${esc(i.name)}</span><span class="a">${fmtU(i.qty,i.unit,S.parsed.base,S.parsed.base)}</span></div>`).join("")}
+      <div class="p-sub">手順 ${merged.length}件</div>${merged.map((s,i)=>`<div class="p-step"><span class="n">${i+1}</span><span>${esc(s)}</span></div>`).join("")}
+      <div class="row-btns" style="margin:14px 16px 16px"><button class="sbtn accent" data-saveparsed>このレシピを保存</button></div>
+    </div>`;
+  }
+  const AUTO=["クックパッド","楽天レシピ","クラシル"];
+  const support=PLATFORMS.map(p=>{ const auto=AUTO.includes(p.n); return `<div class="s-row"><span class="plat"><span class="s-dot" style="background:${p.c}"></span>${esc(p.n)}</span><span class="method" style="${auto?'color:var(--accent);background:var(--accent-soft);border-color:transparent':''}">${auto?'URL自動取得':'共有・コピペ'}</span></div>`; }).join("");
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim">
+    <div class="grabber"></div>
+    <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>レシピを取り込む</h3><span style="min-width:56px"></span></div>
+    <div class="sheet-body">
+      <div class="seg"><button data-mode="text" class="${textMode?'on':''}">テキストを貼り付け</button><button data-mode="url" class="${!textMode?'on':''}">URLから取得</button></div>
+      ${textMode?`
+        <div class="field-label">レシピのテキストを貼り付け</div>
+        <textarea class="field" id="cap" placeholder="動画の説明文や、レシピサイトからコピーした材料・作り方を貼り付け…">${esc(S.caption)}</textarea>
+        <div class="row-btns"><button class="sbtn" data-sample>サンプルを貼る</button><button class="sbtn accent" data-parse>解析する</button></div>
+        ${prev}
+        <div class="footnote">動画の説明文でもレシピサイトのコピーでもOK。<span class="free">端末内で解析＝API課金なし・無制限・オフライン可。</span>細切れ手順は自動でまとめます。</div>`
+      :`
+        <div class="field-label">レシピページ・投稿のURL</div>
+        <input class="field" id="urlin" placeholder="https://…" value="${esc(S.url)}" inputmode="url" autocapitalize="off">
+        <div class="row-btns"><button class="sbtn accent" data-urlimport ${S.importLoading?"disabled style=opacity:.6":""}>${S.importLoading?"取得中…（数秒〜十数秒）":"このURLから取り込む"}</button></div>
+        ${S.importError?`<div class="footnote" style="color:var(--danger)">${esc(S.importError)}</div>`:""}
+        ${prev}
+        <div class="field-label">対応サービス</div><div class="support">${support}</div>
+        <div class="footnote">クックパッド・楽天レシピ・クラシル等は<b>URLから材料・手順を自動取得</b>。<b>Instagram・TikTok等のSNS投稿は、設定で無料の Gemini APIキーを登録すると、URLから本文を読み取ってレシピ化</b>できます（テキスト解析のみ・無料枠内）。取得は公開プロキシ経由。うまく取れない場合は「テキストを貼り付け」をご利用ください。</div>`}
+    </div></div></div>`;
+}
+
+// ---------- 編集シート ----------
+function renderEdit(){
+  const chips=ALL_TAGS.map(t=>`<button class="chip ${S.editTags.has(t)?'on':''}" data-etag="${esc(t)}">${esc(t)}</button>`).join("");
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim">
+    <div class="grabber"></div>
+    <div class="sheet-nav"><button class="nav-btn" data-close>キャンセル</button><h3>レシピを編集</h3><button class="nav-btn right" style="font-weight:700" data-saveedit>保存</button></div>
+    <div class="sheet-body">
+      <div class="field-label">レシピ名</div><input class="field" id="editname" value="${esc(S.editName)}" />
+      <div class="field-label">写真・アイコン</div>
+      <div class="photo-pick">
+        <div class="pv" style="${S.editPhoto?`background-image:url('${S.editPhoto}');background-size:cover;background-position:center`:thumbBG(byId(S.id)?byId(S.id).hue:30)}">${S.editPhoto?'':S.editEmoji}</div>
+        <div class="pbtns">
+          <label class="pbtn">📷 写真/ライブラリ<input type="file" accept="image/*" id="photoinput" style="display:none"></label>
+          <button class="pbtn" data-iconpick>😀 アイコン</button>
+          ${S.editPhoto?`<button class="pbtn" data-photoclear>写真を消す</button>`:""}
+        </div>
+      </div>
+      ${S.iconGrid?`<div class="emoji-grid">${EMOJIS.map(e=>`<button class="em ${(!S.editPhoto&&S.editEmoji===e)?'on':''}" data-emoji="${e}">${e}</button>`).join("")}</div>`:""}
+      <div class="field-label">種類（献立で使う分類）</div>
+      <div class="seg" style="margin:4px 16px 0"><button data-kind="主菜" class="${S.editKind==='主菜'?'on':''}">主菜</button><button data-kind="副菜" class="${S.editKind!=='主菜'?'on':''}">副菜・汁物</button></div>
+      <div class="field-label" style="display:flex;justify-content:space-between;align-items:center;padding-right:18px"><span>材料（${S.editKind==='主菜'?'主菜':'副菜'}・基準${byId(S.id)?byId(S.id).base:2}人前）</span><button class="hd-add" data-ingadd>${I.plusS}</button></div>
+      ${S.editIngs.map((ing,idx)=>`<div class="ing-edit">
+        <input class="field" style="margin:0;flex:1;width:auto" placeholder="材料名" value="${esc(ing.name)}" data-ingf="name|${idx}">
+        <input class="field" style="margin:0;width:60px" placeholder="数量" value="${esc(ing.qty)}" data-ingf="qty|${idx}" inputmode="decimal">
+        <input class="field" style="margin:0;width:54px" placeholder="単位" value="${esc(ing.unit)}" data-ingf="unit|${idx}">
+        <button class="icon-x" data-ingdel="${idx}">${I.x}</button></div>`).join("")}
+      <div class="field-label" style="display:flex;justify-content:space-between;align-items:center;padding-right:18px"><span>手順</span><button class="hd-add" data-stepadd>${I.plusS}</button></div>
+      ${S.editSteps.map((s,idx)=>`<div class="ing-edit" style="align-items:flex-start">
+        <span style="color:var(--text-2);font-family:var(--sf-rounded);font-weight:700;width:18px;text-align:center;padding-top:11px">${idx+1}</span>
+        <textarea class="field" style="margin:0;flex:1;width:auto;min-height:44px" placeholder="手順を入力" data-stepf="${idx}">${esc(s)}</textarea>
+        <button class="icon-x" style="margin-top:6px" data-stepdel="${idx}">${I.x}</button></div>`).join("")}
+      <div class="field-label">タグ（複数選択・重複コピーなし）</div><div class="chips">${chips}</div>
+      <div style="display:flex;gap:8px;padding:8px 16px 0">
+        <input class="field" style="margin:0;flex:1;width:auto" id="newtagedit" placeholder="新しいタグを作成して付ける" value="${esc(S.newTag)}" />
+        <button class="sbtn accent" style="flex:0 0 auto;width:68px" data-newtagedit>追加</button>
+      </div>
+      <div class="field-label">お気に入り</div>
+      <div class="toggle-row"><div class="t">${I.starF} 上部に固定表示</div><div class="switch ${S.editFav?'on':''}" data-favtoggle></div></div>
+      <div class="field-label">その他</div>
+      <div class="row-btns"><button class="sbtn ${S.delArmed?'':''}" style="color:var(--danger);${S.delArmed?'background:var(--danger);color:#fff;border-color:var(--danger)':''}" data-delrecipe>${S.delArmed?"本当に削除する":"このレシピを削除"}</button></div>
+      <div style="height:20px"></div>
+    </div></div></div>`;
+}
+
+// ---------- タグ（カテゴリ）編集シート ----------
+function renderTagEditor(){
+  const rows=ALL_TAGS.map((t,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:0 16px;margin-top:8px">
+      <input class="field" style="margin:0;flex:1;width:auto" value="${esc(t)}" data-tagrename="${i}" />
+      <button class="sbtn" style="flex:0 0 auto;width:50px;color:var(--danger)" data-tagdel="${i}">${I.x}</button>
+    </div>`).join("");
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim">
+    <div class="grabber"></div>
+    <div class="sheet-nav"><button class="nav-btn" data-close>完了</button><h3>カテゴリ（タグ）を編集</h3><span style="min-width:56px"></span></div>
+    <div class="sheet-body">
+      <div class="field-label">カテゴリ（タグ）</div>
+      ${rows||'<div class="footnote">まだありません</div>'}
+      <div class="field-label" style="margin-top:8px">新しいカテゴリを追加</div>
+      <div style="display:flex;gap:8px;padding:0 16px">
+        <input class="field" style="margin:0;flex:1;width:auto" id="newtag" placeholder="例：ダイエット / お弁当" value="${esc(S.newTag)}" />
+        <button class="sbtn accent" style="flex:0 0 auto;width:68px" data-tagadd>追加</button>
+      </div>
+      <div class="footnote">タグを削除してもレシピは残り、そのタグだけが外れます。1つのレシピに複数タグを付けられます（フォルダ複製なし）。</div>
+      <div style="height:20px"></div>
+    </div></div></div>`;
+}
+
+// ============ 操作 ============
+function flash(){ document.querySelectorAll("[data-amt]").forEach(el=>{ el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),220); }); }
+function setTarget(n){ n=Math.max(1,Math.min(50,n)); if(n===S.target)return; S.target=n; render(); flash(); }
+function toast(m){ const t=document.createElement("div"); t.className="toast"; t.textContent=m; screenEl.appendChild(t); requestAnimationFrame(()=>t.classList.add("show")); setTimeout(()=>{t.classList.remove("show"); setTimeout(()=>t.remove(),300);},1900); }
+function openDetail(id){ S.id=id; S.target=1; S.done=new Set(); S.screen="detail"; render(); }
+function addToShop(r){ let added=0; r.ingredients.forEach(ing=>{ if(ing.scalable===false&&ing.qty==null)return; if(S.shop.some(s=>s.name===ing.name))return; S.shop.push({name:ing.name, amt: ing.qty!=null?fmtU(ing.qty,ing.unit,r.base,S.target||r.base):"", checked:false}); added++; }); return added; }
+
+function wire(){
+  const body=document.getElementById("body"), nav=document.getElementById("nav");
+  if(body&&nav) body.addEventListener("scroll",()=>nav.classList.toggle("scrolled",body.scrollTop>4));
+  const on=(sel,fn)=>app.querySelectorAll(sel).forEach(el=>el.onclick=fn);
+  const one=(sel,fn)=>{ const el=app.querySelector(sel); if(el)el.onclick=fn; };
+
+  // tabs
+  on("[data-tab]",e=>{ const ord=["recipes","meal","shop"], to=e.currentTarget.dataset.tab; if(to!==S.tab)S.anim=ord.indexOf(to)>ord.indexOf(S.tab)?"pn":"pp"; S.tab=to; S.screen=null; render(); });
+  // recipes
+  on("[data-view]",e=>{ S.view=e.currentTarget.dataset.view; render(); });
+  on("[data-filter]",e=>{ S.filter=e.currentTarget.dataset.filter; render(); });
+  // 選択中カテゴリのチップを中央へ寄せる
+  const cr=app.querySelector(".chips-row"), act=app.querySelector(".fchip.on");
+  if(cr&&act){ cr.scrollLeft=Math.max(0, act.offsetLeft - cr.clientWidth/2 + act.offsetWidth/2); }
+  on("[data-open]",e=>openDetail(+e.currentTarget.dataset.open));
+  on("[data-fav]",e=>{ e.stopPropagation(); const r=byId(+e.currentTarget.dataset.fav); r.fav=!r.fav; render(); toast(r.fav?"お気に入りに登録":"お気に入りを解除"); });
+
+  // detail
+  one("[data-back]",()=>{ S.screen=null; render(); });
+  on("[data-q]",e=>setTarget(+e.currentTarget.dataset.q));
+  on("[data-delta]",e=>setTarget(S.target+(+e.currentTarget.dataset.delta)));
+  on("[data-step]",e=>{ const i=+e.currentTarget.dataset.step; S.done.has(i)?S.done.delete(i):S.done.add(i); render(); });
+  one("[data-src]",()=>toast("出典リンクを開きます（実機ではSafari/動画アプリ）"));
+  one("[data-cook]",()=>{ S.stepIdx=0; S.cookAllIng=false; S.screen="cook"; render(); requestWake(); });
+  one("[data-addshop]",()=>{ openConfirm([{r:byId(S.id), servings:S.target}]); });
+  const openEdit=(armed)=>{ const r=byId(S.id); S.editName=r.name; S.editTags=new Set(r.tags); S.editFav=r.fav; S.editEmoji=r.emoji; S.editPhoto=r.photo||null; S.editKind=r.kind||"主菜"; S.iconGrid=false; S.delArmed=armed; S.newTag=""; S.editIngs=r.ingredients.map(i=>({name:i.name||"",qty:i.qty==null?"":String(i.qty),unit:i.unit||""})); S.editSteps=[...r.steps]; S.sheet="edit"; render(); };
+  one("[data-edit]",()=>openEdit(false));
+  one("[data-del]",()=>openEdit(true));
+
+  // cooking
+  one("[data-cookclose]",()=>{ S.screen="detail"; render(); });
+  one("[data-cookall]",()=>{ S.cookAllIng=!S.cookAllIng; render(); });
+  on("[data-cdelta]",e=>{ setTarget(S.target+(+e.currentTarget.dataset.cdelta)); });
+  one("[data-cprev]",()=>{ if(S.stepIdx>0){ S.stepIdx--; S.cookAllIng=false; S.anim="pp"; render(); } });
+  one("[data-cnext]",()=>{ const r=byId(S.id); if(S.stepIdx<r.steps.length-1){ S.stepIdx++; S.cookAllIng=false; S.anim="pn"; render(); } else { S.screen="detail"; render(); toast("お疲れさま！完成です🎉"); } });
+
+  // meal
+  on("[data-slot]",e=>{ S.mealSlot=e.currentTarget.dataset.slot; render(); });
+  on("[data-addmeal]",e=>{ S.pickKind=e.currentTarget.dataset.addmeal; S.sheet="pick"; render(); });
+  on("[data-pick]",e=>{ const id=+e.currentTarget.dataset.pick; const arr=S.meals[S.mealSlot][S.pickKind]; if(!arr.some(x=>x.id===id))arr.push({id,servings:1}); S.sheet=null; render(); toast("献立に追加しました"); });
+  on("[data-mealremove]",e=>{ const [kind,id]=e.currentTarget.dataset.mealremove.split("|"); const arr=S.meals[S.mealSlot][kind]; const i=arr.findIndex(x=>x.id===+id); if(i>=0)arr.splice(i,1); render(); });
+  on("[data-servd]",e=>{ const [kind,id,d]=e.currentTarget.dataset.servd.split("|"); const it=S.meals[S.mealSlot][kind].find(x=>x.id===+id); if(it){ it.servings=Math.max(1,Math.min(50,it.servings+(+d))); render(); } });
+  one("[data-mealshop]",()=>{ const m=S.meals[S.mealSlot]; const list=[...m.main,...m.side].map(it=>({r:byId(it.id),servings:it.servings})).filter(x=>x.r); if(!list.length){toast("献立に料理を追加してください");return;} openConfirm(list); });
+  // 確認シート
+  on("[data-confitem]",e=>{ const i=+e.currentTarget.dataset.confitem; S.confirmItems[i].checked=!S.confirmItems[i].checked; render(); });
+  one("[data-confadd]",()=>{ let a=0; S.confirmItems.forEach(i=>{ if(i.checked && !S.shop.some(s=>s.name===i.name)){ S.shop.push({name:i.name,amt:i.amt,checked:false}); a++; } }); S.sheet=null; S.confirmItems=[]; S.tab="shop"; S.screen=null; render(); toast(a?`${a}品を買い物リストへ`:"追加はありません"); });
+
+  // shop
+  on("[data-shop]",e=>{ const i=+e.currentTarget.dataset.shop; S.shop[i].checked=!S.shop[i].checked; render(); });
+  one("[data-clearchecked]",()=>{ S.shop=S.shop.filter(s=>!s.checked); render(); });
+  one("[data-clearall]",()=>{ S.shop=[]; render(); });
+
+  // menu
+  one("[data-menu]",()=>{ S.menu=!S.menu; render(); });
+  one("[data-new]",()=>{ S.menu=false; const id=++SEQ; const r={id,name:"新しいレシピ",emoji:"🍽",hue:(id*47)%360,base:1,kind:"主菜",fav:false,time:20,source:null,tags:[],ingredients:[{name:"",qty:null,unit:""}],steps:[""]}; RECIPES.push(r); S.id=id; S.target=2; S.done=new Set(); S.screen="detail"; S.editName=r.name; S.editTags=new Set(); S.editFav=false; S.editEmoji="🍽"; S.editPhoto=null; S.editKind="主菜"; S.iconGrid=false; S.delArmed=false; S.newTag=""; S.editIngs=[{name:"",qty:"",unit:""}]; S.editSteps=[""]; S.sheet="edit"; render(); });
+  one("[data-import]",()=>{ S.menu=false; S.sheet="import"; S.importMode="text"; S.parsed=null; S.importLoading=false; S.importError=null; render(); });
+  one("[data-tags]",()=>{ S.menu=false; S.newTag=""; S.sheet="tags"; render(); });
+
+  // tag editor
+  app.querySelectorAll("[data-tagrename]").forEach(el=>el.onchange=e=>{ const i=+e.currentTarget.dataset.tagrename, old=ALL_TAGS[i], nn=e.currentTarget.value.trim()||old; if(nn!==old&&!ALL_TAGS.includes(nn)){ RECIPES.forEach(r=>r.tags=r.tags.map(x=>x===old?nn:x)); ALL_TAGS[i]=nn; if(S.filter===old)S.filter=nn; } render(); });
+  on("[data-tagdel]",e=>{ const i=+e.currentTarget.dataset.tagdel, old=ALL_TAGS[i]; ALL_TAGS.splice(i,1); RECIPES.forEach(r=>r.tags=r.tags.filter(x=>x!==old)); if(S.filter===old)S.filter="all"; render(); toast("タグを削除しました"); });
+  const ntag=app.querySelector("#newtag"); if(ntag)ntag.oninput=e=>S.newTag=e.target.value;
+  one("[data-tagadd]",()=>{ const nn=S.newTag.trim(); if(!nn){toast("名前を入力してください");return;} if(!ALL_TAGS.includes(nn))ALL_TAGS.push(nn); S.newTag=""; render(); toast("タグを追加しました"); });
+  if(S.menu){ setTimeout(()=>{ const h=e=>{ if(!e.target.closest("#menu")&&!e.target.closest("[data-menu]")){ S.menu=false; render(); document.removeEventListener("click",h);} }; document.addEventListener("click",h); },0); }
+
+  // sheets
+  app.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{ S.sheet=null; S.parsed=null; render(); });
+  one("#scrim",e=>{ /* handled below */ });
+  const scrim=app.querySelector("#scrim"); if(scrim)scrim.addEventListener("click",e=>{ if(e.target===scrim){ S.sheet=null; S.parsed=null; render(); } });
+  const cap=app.querySelector("#cap"); if(cap)cap.oninput=e=>S.caption=e.target.value;
+  const uin=app.querySelector("#urlin"); if(uin)uin.oninput=e=>S.url=e.target.value;
+  on("[data-mode]",e=>{ S.importMode=e.currentTarget.dataset.mode; render(); });
+  one("[data-sample]",()=>{ S.caption=SAMPLE_CAPTION; render(); });
+  one("[data-parse]",()=>{ const t=(S.caption||"").trim(); if(!t){toast("説明文を貼り付けてください");return;} S.parsed=parseCaption(t); render(); });
+  one("[data-mergetoggle]",()=>{ S.mergeOn=!S.mergeOn; render(); });
+  one("[data-saveparsed]",()=>{ const p=S.parsed; const steps=S.mergeOn?mergeSteps(p.steps):p.steps; saveImported({...p,steps}); });
+  one("[data-urlimport]", async ()=>{
+    const url=(S.url||"").trim();
+    if(!/^https?:\/\//.test(url)){ toast("URLを入力してください"); return; }
+    S.importLoading=true; S.importError=null; S.parsed=null; render();
+    try{ const r=await importFromURL(url); S.parsed=r;
+      if(!r.ingredients.length && !r.steps.length){ S.importError=(localStorage.getItem("mr.geminiKey")||"").trim()?"このページからは材料・手順を取得できませんでした。「テキストを貼り付け」もお試しください。":"SNS投稿の本文から取り込むには、設定で無料の Gemini APIキーを登録してください（テキスト解析のみ・無料）。または「テキストを貼り付け」をご利用ください。"; }
+    }catch(e){ S.importError="取得に失敗しました。ページによっては取り込めません。「テキストを貼り付け」をお試しください。"; }
+    finally{ S.importLoading=false; render(); }
+  });
+  one("[data-saveurl]",()=>{ if(!/^https?:\/\//.test((S.url||"").trim())){toast("URLを入力してください");return;} saveImported({name:"取り込んだレシピ",base:2,ingredients:[],steps:[]}); });
+
+  // edit
+  on("[data-etag]",e=>{ const t=e.currentTarget.dataset.etag; S.editTags.has(t)?S.editTags.delete(t):S.editTags.add(t); render(); });
+  const en=app.querySelector("#editname"); if(en)en.oninput=e=>S.editName=e.target.value;
+  const nte=app.querySelector("#newtagedit"); if(nte)nte.oninput=e=>S.newTag=e.target.value;
+  one("[data-newtagedit]",()=>{ const nn=S.newTag.trim(); if(!nn){toast("タグ名を入力してください");return;} if(!ALL_TAGS.includes(nn))ALL_TAGS.push(nn); S.editTags.add(nn); S.newTag=""; render(); });
+  // 写真・アイコン・種類
+  const pin=app.querySelector("#photoinput"); if(pin)pin.onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f)return; downscaleImage(f, 900, 0.75, url=>{ S.editPhoto=url; S.iconGrid=false; render(); }); };
+  // 設定
+  one("[data-settings]",()=>{ S.menu=false; S.sheet="settings"; render(); });
+  on("[data-theme-set]",e=>{ setTheme(e.currentTarget.dataset.themeSet); });
+  one("[data-wipe]",()=>{ if(confirm("この端末内の全データ（レシピ・献立・買い物）を消去します。よろしいですか？")){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} location.reload(); } });
+  one("[data-export]",()=>{ try{ const blob=new Blob([JSON.stringify({RECIPES,ALL_TAGS,SEQ,meals:S.meals,shop:S.shop},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="memory-recipe-backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast("バックアップを書き出しました"); }catch(e){ toast("書き出しに失敗しました"); } });
+  const gk=app.querySelector("#gkey"); if(gk)gk.oninput=e=>{ try{ localStorage.setItem("mr.geminiKey", e.target.value.trim()); }catch(err){} };
+  const bk=app.querySelector("#bkin"); if(bk)bk.onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=ev=>{ try{ const d=JSON.parse(ev.target.result);
+    if(Array.isArray(d.RECIPES))RECIPES=d.RECIPES; if(Array.isArray(d.ALL_TAGS))ALL_TAGS=d.ALL_TAGS; if(typeof d.SEQ==="number")SEQ=d.SEQ; if(d.meals)S.meals=d.meals; if(Array.isArray(d.shop))S.shop=d.shop;
+    persistNow(); S.sheet=null; render(); toast("バックアップを復元しました"); }catch(err){ toast("読み込みに失敗しました"); } }; rd.readAsText(f); };
+  one("[data-photoclear]",()=>{ S.editPhoto=null; render(); });
+  // 材料・手順の編集（入力中は再描画しない＝フォーカス維持）
+  app.querySelectorAll("[data-ingf]").forEach(el=>el.oninput=e=>{ const [f,i]=e.currentTarget.dataset.ingf.split("|"); S.editIngs[+i][f]=e.currentTarget.value; });
+  app.querySelectorAll("[data-stepf]").forEach(el=>el.oninput=e=>{ S.editSteps[+e.currentTarget.dataset.stepf]=e.currentTarget.value; });
+  one("[data-ingadd]",()=>{ S.editIngs.push({name:"",qty:"",unit:""}); render(); });
+  one("[data-stepadd]",()=>{ S.editSteps.push(""); render(); });
+  on("[data-ingdel]",e=>{ S.editIngs.splice(+e.currentTarget.dataset.ingdel,1); render(); });
+  on("[data-stepdel]",e=>{ S.editSteps.splice(+e.currentTarget.dataset.stepdel,1); render(); });
+  one("[data-iconpick]",()=>{ S.iconGrid=!S.iconGrid; render(); });
+  on("[data-emoji]",e=>{ S.editEmoji=e.currentTarget.dataset.emoji; S.editPhoto=null; render(); });
+  on("[data-kind]",e=>{ S.editKind=e.currentTarget.dataset.kind; render(); });
+  one("[data-favtoggle]",()=>{ S.editFav=!S.editFav; render(); });
+  one("[data-saveedit]",()=>{ const r=byId(S.id); r.name=S.editName.trim()||r.name; r.tags=[...S.editTags]; r.fav=S.editFav; r.emoji=S.editEmoji; r.photo=S.editPhoto; r.kind=S.editKind;
+    r.ingredients=S.editIngs.map(x=>({name:(x.name||"").trim(), qty:(x.qty+"").trim()===""?null:(pNum(x.qty)), unit:(x.unit||"").trim()})).filter(x=>x.name);
+    r.steps=S.editSteps.map(s=>(s||"").trim()).filter(s=>s);
+    S.sheet=null; render(); toast("保存しました"); });
+  one("[data-delrecipe]",()=>{ if(!S.delArmed){ S.delArmed=true; render(); return; } RECIPES=RECIPES.filter(x=>x.id!==S.id); S.sheet=null; S.screen=null; S.tab="recipes"; render(); toast("レシピを削除しました"); });
+}
+
+function saveImported(p){
+  const id=++SEQ;
+  const r={ id, name:p.name||"取り込んだレシピ", emoji:"🍽", hue:(id*47)%360, base:p.base||2, kind:"主菜", fav:false, time:20,
+    source:(S.url&&/^https?:\/\//.test(S.url.trim()))?S.url.trim():null, tags:["時短"],
+    ingredients:(p.ingredients||[]).map(i=>({name:i.name,qty:i.qty,unit:i.unit})), steps:(p.steps||[]).slice() };
+  RECIPES.push(r); S.sheet=null; S.parsed=null; S.caption=""; S.url=""; openDetail(id); toast("レシピを保存しました");
+}
+
+// 画面常時点灯（対応環境のみ・失敗は無視）
+let wakeLock=null;
+async function requestWake(){ try{ if("wakeLock" in navigator) wakeLock=await navigator.wakeLock.request("screen"); }catch(e){} }
+
+// ============ スワイプ ============
+// ・詳細/シネマ = 左端から右へで戻る（基本仕様）
+// ・シート = 下スワイプで閉じる
+// ・レシピ一覧 = 左右フリックでカテゴリ切替／チップ帯はドラッグで横スクロール
+function catList(){ return ["fav","all",...ALL_TAGS]; }
+function changeCategory(dir){
+  const cats=catList(); let i=cats.indexOf(S.filter); if(i<0)i=1;
+  const ni=i+dir;
+  const v=app.querySelector("#body .view");
+  if(ni<0||ni>=cats.length){ if(v){ v.style.transition="transform .2s,opacity .2s"; v.style.transform=""; v.style.opacity=""; } return; }
+  pageOut(v, dir); S.anim = dir>0 ? "pn" : "pp"; S.filter=cats[ni]; setTimeout(render, 175);
+}
+const MEAL_SLOTS=["morning","lunch","dinner"];
+function changeMealSlot(dir){
+  const i=MEAL_SLOTS.indexOf(S.mealSlot), ni=i+dir; const v=app.querySelector("#body .view");
+  if(ni<0||ni>=MEAL_SLOTS.length){ if(v){ v.style.transition="transform .2s,opacity .2s"; v.style.transform=""; v.style.opacity=""; } return; }
+  pageOut(v, dir); S.anim = dir>0 ? "pn" : "pp"; S.mealSlot=MEAL_SLOTS[ni]; setTimeout(render, 175);
+}
+// 現在ページを背表紙を軸にめくり出す
+function pageOut(v, dir){
+  if(!v) return; v.style.transition="transform .26s cubic-bezier(.33,0,.2,1)";
+  v.style.transform = dir>0 ? "translateX(-100%)" : "translateX(100%)";
+}
+let G=null;
+screenEl.addEventListener("pointerdown",e=>{
+  if(S.menu)return;
+  const sheet=app.querySelector(".sheet");
+  if(sheet){ if(e.target.closest(".sheet-nav")||e.target.closest(".grabber")) G={t:"sheet",el:sheet,sy:e.clientY,active:false}; return; }
+  if(S.screen==="detail"||S.screen==="cook"){ const rc=screenEl.getBoundingClientRect(); if(e.clientX-rc.left<44) G={t:"back",sx:e.clientX,sy:e.clientY,active:false}; return; }
+  if(S.screen===null && (S.tab==="recipes"||S.tab==="meal")){
+    if(S.tab==="recipes" && e.target.closest(".chips-row")){ const el=app.querySelector(".chips-row"); G={t:"chip",el,sx:e.clientX,sl:el.scrollLeft}; return; }
+    G={t:"cat",sx:e.clientX,sy:e.clientY,active:false,d:0,view:app.querySelector("#body .view")};
+  }
+});
+window.addEventListener("pointermove",e=>{
+  if(!G)return;
+  if(G.t==="chip"){ G.el.scrollLeft=G.sl-(e.clientX-G.sx); return; }
+  if(G.t==="back"){ const dx=e.clientX-G.sx,dy=e.clientY-G.sy;
+    if(!G.active){ if(Math.abs(dx)<8)return; if(Math.abs(dx)<Math.abs(dy)){G=null;return;} G.active=true; app.style.transition="none"; screenEl.style.touchAction="none"; }
+    G.d=Math.max(0,dx); if(e.cancelable)e.preventDefault(); const w=screenEl.offsetWidth||390;
+    /* 戻る：横スライド（右へ） */
+    app.style.transform=`translateX(${G.d}px)`;
+  } else if(G.t==="cat"){ const dx=e.clientX-G.sx,dy=e.clientY-G.sy;
+    if(!G.active){ if(Math.abs(dx)<10)return; if(Math.abs(dx)<Math.abs(dy)){G=null;return;} G.active=true; screenEl.style.touchAction="none"; if(G.view)G.view.style.transition="none"; }
+    G.d=dx; if(e.cancelable)e.preventDefault(); const w=screenEl.offsetWidth||390;
+    if(G.view){ G.view.style.transform=`translateX(${dx}px)`; }
+  } else { const dy=e.clientY-G.sy;
+    if(!G.active){ if(Math.abs(dy)<8)return; G.active=true; G.el.style.transition="none"; }
+    G.d=Math.max(0,dy); if(e.cancelable)e.preventDefault(); G.el.style.transform=`translateY(${G.d}px)`; }
+},{passive:false});
+function endG(){ if(!G)return; const g=G; G=null; const w=screenEl.offsetWidth||390;
+  if(g.t==="chip") return;
+  if(g.t==="back"){ if(g.active&&g.d>w*.30){ app.style.transition="transform .28s cubic-bezier(.33,0,.2,1)"; app.style.transform="translateX(100%)";
+      setTimeout(()=>{ S.anim="pb"; S.screen = S.screen==="cook"?"detail":null; render(); },210); }
+    else if(g.active){ app.style.transition="transform .2s"; app.style.transform=""; screenEl.style.touchAction=""; } }
+  else if(g.t==="cat"){ screenEl.style.touchAction="";
+    if(g.active && Math.abs(g.d)>55){ (S.tab==="meal"?changeMealSlot:changeCategory)(g.d<0?1:-1); }
+    else if(g.view){ g.view.style.transition="transform .2s"; g.view.style.transform=""; } }
+  else { if(g.active&&g.d>120){ g.el.style.transition="transform .2s"; g.el.style.transform="translateY(100%)"; setTimeout(()=>{ S.sheet=null; S.parsed=null; render(); },170); }
+    else if(g.active){ g.el.style.transition="transform .2s"; g.el.style.transform=""; } } }
+window.addEventListener("pointerup",endG); window.addEventListener("pointercancel",endG);
+
+// テーマ切替（自動=OS設定に追従／ライト・ダーク=固定）
+function setTheme(t){
+  if(t==="auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme=t;
+  try{ localStorage.setItem("mr.theme", t); }catch(e){}
+  if(S.sheet==="settings") render();
+}
+
+// ===== 端末内保存（localStorage・クラウド送信なし） =====
+const STORE_KEY="memoryrecipe.v1";
+function persistNow(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify({ RECIPES, ALL_TAGS, SEQ, meals:S.meals, shop:S.shop, view:S.view, filter:S.filter })); }catch(e){ console.warn("save failed", e); } }
+let _pt=null; function persist(){ clearTimeout(_pt); _pt=setTimeout(persistNow, 400); }
+function loadStore(){ try{ const raw=localStorage.getItem(STORE_KEY); if(!raw) return false; const d=JSON.parse(raw);
+  if(Array.isArray(d.RECIPES)) RECIPES=d.RECIPES;
+  if(Array.isArray(d.ALL_TAGS)) ALL_TAGS=d.ALL_TAGS;
+  if(typeof d.SEQ==="number") SEQ=d.SEQ;
+  if(d.meals) S.meals=d.meals;
+  if(Array.isArray(d.shop)) S.shop=d.shop;
+  if(d.view) S.view=d.view;
+  if(d.filter) S.filter=d.filter;
+  return true;
+}catch(e){ return false; } }
+
+// 写真は端末保存前に縮小（容量節約）
+function downscaleImage(file, max, q, cb){
+  const rd=new FileReader();
+  rd.onload=e=>{ const img=new Image(); img.onload=()=>{ let w=img.width,h=img.height; const s=Math.min(1,max/Math.max(w,h)); w=Math.round(w*s); h=Math.round(h*s);
+    const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(img,0,0,w,h); cb(c.toDataURL("image/jpeg",q)); };
+    img.onerror=()=>cb(e.target.result); img.src=e.target.result; };
+  rd.readAsDataURL(file);
+}
+
+// 設定シート
+function renderSettings(){
+  const cur=localStorage.getItem("mr.theme")||"light";
+  const opt=(v,l)=>`<button class="chip ${cur===v?'on':''}" data-theme-set="${v}">${l}</button>`;
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim"><div class="grabber"></div>
+    <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>設定</h3><span style="min-width:56px"></span></div>
+    <div class="sheet-body">
+      <div class="field-label">テーマ</div><div class="chips">${opt("auto","自動")}${opt("light","ライト")}${opt("dark","ダーク")}</div>
+      <div class="field-label">SNSのURL取り込み用 AIキー（無料の Gemini）</div>
+      <input class="field" id="gkey" placeholder="AIzaSy…（空欄でもOK）" value="${esc(localStorage.getItem("mr.geminiKey")||"")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="footnote">Instagram・TikTok等の<b>投稿URLから本文を読み取ってレシピ化</b>する時に使用（テキスト解析のみ・無料枠内）。キーは<b>この端末内だけ</b>に保存され外部には出ません。取得は無料：<b>aistudio.google.com/apikey</b></div>
+      <div class="field-label">データ（この端末内のみ・クラウド送信なし）</div>
+      <div class="row-btns"><button class="sbtn" data-export>バックアップ書き出し</button><label class="sbtn" style="text-align:center;line-height:1.4">バックアップ読込<input type="file" accept="application/json,.json" id="bkin" style="display:none"></label></div>
+      <div class="row-btns"><button class="sbtn" style="color:var(--danger)" data-wipe>全データを消去</button></div>
+      <div class="footnote"><b>データを消さないコツ：</b>更新時にURLが変わらないホスティング（GitHub Pages 等）を使ってください。Netlify Dropの匿名アップは毎回URLが変わり、別アプリ扱いでデータが消えます。心配な時はここからバックアップを書き出せます。</div>
+      <div style="height:20px"></div>
+    </div></div></div>`;
+}
+
+// PWA（オフライン用・ホスティング時のみ有効）
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+
+// 起動
+loadStore();
+setTheme(localStorage.getItem("mr.theme")||"light");
+render();
+</script>
+</body>
+</html>

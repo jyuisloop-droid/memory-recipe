@@ -1,0 +1,17 @@
+{
+  "name": "Memory Recipe",
+  "short_name": "Memory Recipe",
+  "description": "自炊レシピを管理し、人数で分量を自動換算・調理モードで手順表示。端末内で完結。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F1ECE5",
+  "theme_color": "#F1ECE5",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
