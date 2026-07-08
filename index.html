@@ -556,17 +556,38 @@ function captionFromHTML(html){
   }catch(e){ return ""; }
 }
 // 無料の Gemini API（テキスト解析のみ）で材料・手順を構造化
-async function geminiExtract(text){
+let lastAIError="";
+const GEMINI_MODELS=["gemini-2.0-flash","gemini-2.5-flash","gemini-1.5-flash"];
+// Gemini 呼び出し（モデルを順に試し、エラーは詳細を返す）
+async function geminiCall(prompt){
   const key=(localStorage.getItem("mr.geminiKey")||"").trim();
-  if(!key) throw new Error("no-key");
-  const prompt="次のSNS投稿やレシピ文から日本語の料理レシピを抽出してください。材料は name・quantity(数値、無ければnull)・unit(単位、無ければ空文字)。手順は文の配列。人数は servings(数値)。該当情報が無ければ空配列で。JSONのみを出力:\n"+
+  if(!key) throw new Error("APIキーが未設定です（設定で登録してください）");
+  let lastErr="";
+  for(const m of GEMINI_MODELS){
+    let res;
+    try{
+      res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(key),{
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig:{ temperature:0.2 } }) });
+    }catch(netErr){ lastErr="通信エラー（オフライン/CORS?）: "+netErr.message; continue; }
+    if(!res.ok){ let body=""; try{ body=await res.text(); }catch(e){}
+      lastErr=m+" → HTTP "+res.status+" "+body.replace(/\s+/g," ").slice(0,220);
+      if(res.status===404){ continue; }         // モデル未提供 → 次を試す
+      throw new Error(lastErr);                   // 400/403/429 等はそのまま報告
+    }
+    const data=await res.json();
+    const out=(((data.candidates||[])[0]||{}).content||{}).parts?.[0]?.text;
+    if(out==null){ lastErr=m+" → 応答が空: "+JSON.stringify(data).slice(0,220); continue; }
+    return out;
+  }
+  throw new Error(lastErr||"呼び出しに失敗しました");
+}
+async function geminiExtract(text){
+  const prompt="次のSNS投稿やレシピ文から日本語の料理レシピを抽出。材料は name・quantity(数値、無ければnull)・unit(単位、無ければ空文字)。手順は文の配列。人数は servings(数値)。該当が無ければ空配列。コードブロックや説明は書かず JSON のみ出力:\n"+
     '{"name":"","servings":2,"ingredients":[{"name":"","quantity":null,"unit":""}],"steps":[""]}\n---\n'+String(text).slice(0,6000);
-  const url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(key);
-  const res=await fetch(url,{ method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig:{ temperature:0.2, responseMimeType:"application/json" } }) });
-  if(!res.ok) throw new Error("gemini "+res.status);
-  const data=await res.json();
-  const out=(((data.candidates||[])[0]||{}).content||{}).parts?.[0]?.text || "";
+  let out=await geminiCall(prompt);
+  out=out.replace(/```json/gi,"").replace(/```/g,"").trim();
+  const s=out.indexOf("{"), e=out.lastIndexOf("}"); if(s>=0&&e>s) out=out.slice(s,e+1);
   const j=JSON.parse(out);
   return { name:(j.name||"取り込んだレシピ").toString().trim(), base:parseInt(j.servings)||2,
     ingredients:(j.ingredients||[]).map(i=>({name:(i.name||"").toString().trim(), qty:(i.quantity==null||i.quantity==="")?null:(Number(i.quantity)||null), unit:(i.unit||"").toString().trim()})).filter(i=>i.name),
@@ -583,7 +604,7 @@ async function importFromURL(url){
   if(!text) throw new Error("本文を取得できませんでした");
   // AIキーがあれば Gemini で構造化、無ければ端末内パーサ
   if((localStorage.getItem("mr.geminiKey")||"").trim()){
-    try{ const g=await geminiExtract(text); g.sourceURL=url; if(g.ingredients.length||g.steps.length) return g; }catch(e){ console.warn("gemini fail", e); }
+    try{ lastAIError=""; const g=await geminiExtract(text); g.sourceURL=url; if(g.ingredients.length||g.steps.length) return g; }catch(e){ lastAIError=e.message; console.warn("gemini fail", e); }
   }
   const r=parseCaption(text); r.sourceURL=url; return r;
 }
@@ -633,7 +654,7 @@ const LOGO_MARK = `<svg viewBox="0 0 150 58" style="height:40px;display:block" a
 let S = { tab:"recipes", view:"list", screen:null, id:null, target:2, done:new Set(), stepIdx:0, cookAllIng:false, anim:null,
           filter:"all", menu:false, sheet:null, mainIdx:0, sideIdx:0,
           mealSlot:"lunch", meals:{morning:{main:[],side:[]},lunch:{main:[],side:[]},dinner:{main:[],side:[]}}, pickKind:null, confirmItems:[],
-          shop:[], importMode:"text", caption:"", url:"", parsed:null, mergeOn:true, importLoading:false, importError:null,
+          shop:[], importMode:"text", caption:"", url:"", parsed:null, mergeOn:true, importLoading:false, importError:null, aiTest:"", aiTestOk:false,
           editName:"", editTags:new Set(), editFav:false, delArmed:false, newTag:"",
           editEmoji:"🍽", editPhoto:null, editKind:"主菜", iconGrid:false, editIngs:[], editSteps:[] };
 const app=document.getElementById("app"), screenEl=document.getElementById("screen");
@@ -917,9 +938,10 @@ function renderImport(){
       ${textMode?`
         <div class="field-label">レシピのテキストを貼り付け</div>
         <textarea class="field" id="cap" placeholder="動画の説明文や、レシピサイトからコピーした材料・作り方を貼り付け…">${esc(S.caption)}</textarea>
-        <div class="row-btns"><button class="sbtn" data-sample>サンプルを貼る</button><button class="sbtn accent" data-parse>解析する</button></div>
+        <div class="row-btns"><button class="sbtn" data-sample>サンプルを貼る</button><button class="sbtn accent" data-parse ${S.importLoading?"disabled style=opacity:.6":""}>${S.importLoading?"解析中…":((localStorage.getItem("mr.geminiKey")||"").trim()?"AIで解析する":"解析する")}</button></div>
+        ${S.importError?`<div class="footnote" style="color:var(--danger)">${esc(S.importError)}</div>`:""}
         ${prev}
-        <div class="footnote">動画の説明文でもレシピサイトのコピーでもOK。<span class="free">端末内で解析＝API課金なし・無制限・オフライン可。</span>細切れ手順は自動でまとめます。</div>`
+        <div class="footnote">${(localStorage.getItem("mr.geminiKey")||"").trim()?"AIキー登録済み：ざっくりした文章でも Gemini が材料・手順に整えます。":"動画の説明文やサイトのコピーを貼り付け。<span class=\"free\">端末内で解析＝無料・無制限・オフライン可。</span>ざっくりした文章からAIで整える場合は設定でGeminiキーを登録。"}</div>`
       :`
         <div class="field-label">レシピページ・投稿のURL</div>
         <input class="field" id="urlin" placeholder="https://…" value="${esc(S.url)}" inputmode="url" autocapitalize="off">
@@ -1077,7 +1099,13 @@ function wire(){
   const uin=app.querySelector("#urlin"); if(uin)uin.oninput=e=>S.url=e.target.value;
   on("[data-mode]",e=>{ S.importMode=e.currentTarget.dataset.mode; render(); });
   one("[data-sample]",()=>{ S.caption=SAMPLE_CAPTION; render(); });
-  one("[data-parse]",()=>{ const t=(S.caption||"").trim(); if(!t){toast("説明文を貼り付けてください");return;} S.parsed=parseCaption(t); render(); });
+  one("[data-parse]", async ()=>{ const t=(S.caption||"").trim(); if(!t){toast("テキストを貼り付けてください");return;}
+    const key=(localStorage.getItem("mr.geminiKey")||"").trim();
+    if(key){ S.importLoading=true; S.importError=null; S.parsed=null; render();
+      try{ S.parsed=await geminiExtract(t); if(!S.parsed.ingredients.length&&!S.parsed.steps.length){ S.parsed=parseCaption(t); } }
+      catch(e){ S.importError="AI解析エラー: "+e.message+"（端末内解析に切替）"; S.parsed=parseCaption(t); }
+      finally{ S.importLoading=false; render(); } }
+    else { S.parsed=parseCaption(t); render(); } });
   one("[data-mergetoggle]",()=>{ S.mergeOn=!S.mergeOn; render(); });
   one("[data-saveparsed]",()=>{ const p=S.parsed; const steps=S.mergeOn?mergeSteps(p.steps):p.steps; saveImported({...p,steps}); });
   one("[data-urlimport]", async ()=>{
@@ -1085,7 +1113,8 @@ function wire(){
     if(!/^https?:\/\//.test(url)){ toast("URLを入力してください"); return; }
     S.importLoading=true; S.importError=null; S.parsed=null; render();
     try{ const r=await importFromURL(url); S.parsed=r;
-      if(!r.ingredients.length && !r.steps.length){ S.importError=(localStorage.getItem("mr.geminiKey")||"").trim()?"このページからは材料・手順を取得できませんでした。「テキストを貼り付け」もお試しください。":"SNS投稿の本文から取り込むには、設定で無料の Gemini APIキーを登録してください（テキスト解析のみ・無料）。または「テキストを貼り付け」をご利用ください。"; }
+      if(!r.ingredients.length && !r.steps.length){ const hasKey=(localStorage.getItem("mr.geminiKey")||"").trim();
+        S.importError = lastAIError ? ("AI解析エラー: "+lastAIError) : (hasKey?"このページからは材料・手順を取得できませんでした。本文が取れないページの可能性があります。「テキストを貼り付け」もお試しください。":"SNS投稿を取り込むには、設定で無料の Gemini APIキーを登録してください。または「テキストを貼り付け」をご利用ください。"); }
     }catch(e){ S.importError="取得に失敗しました。ページによっては取り込めません。「テキストを貼り付け」をお試しください。"; }
     finally{ S.importLoading=false; render(); }
   });
@@ -1104,6 +1133,11 @@ function wire(){
   one("[data-wipe]",()=>{ if(confirm("この端末内の全データ（レシピ・献立・買い物）を消去します。よろしいですか？")){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} location.reload(); } });
   one("[data-export]",()=>{ try{ const blob=new Blob([JSON.stringify({RECIPES,ALL_TAGS,SEQ,meals:S.meals,shop:S.shop},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="memory-recipe-backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast("バックアップを書き出しました"); }catch(e){ toast("書き出しに失敗しました"); } });
   const gk=app.querySelector("#gkey"); if(gk)gk.oninput=e=>{ try{ localStorage.setItem("mr.geminiKey", e.target.value.trim()); }catch(err){} };
+  one("[data-gtest]", async ()=>{ const key=(localStorage.getItem("mr.geminiKey")||"").trim(); if(!key){ S.aiTest="APIキーが空です。先に貼り付けてください。"; S.aiTestOk=false; render(); return; }
+    S.aiTest="テスト中…"; S.aiTestOk=false; render();
+    try{ const out=await geminiCall("「接続OK」とだけ返してください。"); S.aiTest="✅ 接続成功しました\n返答: "+String(out).replace(/\s+/g," ").slice(0,80); S.aiTestOk=true; }
+    catch(e){ S.aiTest="❌ 失敗\n"+e.message; S.aiTestOk=false; }
+    finally{ render(); } });
   const bk=app.querySelector("#bkin"); if(bk)bk.onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=ev=>{ try{ const d=JSON.parse(ev.target.result);
     if(Array.isArray(d.RECIPES))RECIPES=d.RECIPES; if(Array.isArray(d.ALL_TAGS))ALL_TAGS=d.ALL_TAGS; if(typeof d.SEQ==="number")SEQ=d.SEQ; if(d.meals)S.meals=d.meals; if(Array.isArray(d.shop))S.shop=d.shop;
     persistNow(); S.sheet=null; render(); toast("バックアップを復元しました"); }catch(err){ toast("読み込みに失敗しました"); } }; rd.readAsText(f); };
@@ -1242,6 +1276,8 @@ function renderSettings(){
       <div class="field-label">テーマ</div><div class="chips">${opt("auto","自動")}${opt("light","ライト")}${opt("dark","ダーク")}</div>
       <div class="field-label">SNSのURL取り込み用 AIキー（無料の Gemini）</div>
       <input class="field" id="gkey" placeholder="AIzaSy…（空欄でもOK）" value="${esc(localStorage.getItem("mr.geminiKey")||"")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="row-btns"><button class="sbtn accent" data-gtest>接続テスト</button></div>
+      ${S.aiTest?`<div class="footnote" style="color:${S.aiTestOk?'#2E9E5B':'var(--danger)'};white-space:pre-wrap">${esc(S.aiTest)}</div>`:""}
       <div class="footnote">Instagram・TikTok等の<b>投稿URLから本文を読み取ってレシピ化</b>する時に使用（テキスト解析のみ・無料枠内）。キーは<b>この端末内だけ</b>に保存され外部には出ません。取得は無料：<b>aistudio.google.com/apikey</b></div>
       <div class="field-label">データ（この端末内のみ・クラウド送信なし）</div>
       <div class="row-btns"><button class="sbtn" data-export>バックアップ書き出し</button><label class="sbtn" style="text-align:center;line-height:1.4">バックアップ読込<input type="file" accept="application/json,.json" id="bkin" style="display:none"></label></div>
