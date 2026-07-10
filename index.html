@@ -276,6 +276,15 @@
   .menu { position:absolute; bottom:96px; right:18px; z-index:20; background:var(--surface); border:1px solid var(--separator); border-radius:16px; overflow:hidden; min-width:236px; box-shadow:0 -8px 40px -12px rgba(0,0,0,.35); transform-origin:bottom right; }
   .menu button { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; padding:14px 16px; background:none; border:none; cursor:pointer; font-family:var(--sf); font-size:16px; color:var(--text); text-align:left; }
   .menu button + button { border-top:1px solid var(--separator); }
+  /* メニューのおしゃれな開閉アニメ（＋ボタン付近から弾んで開き、項目がずれて出る） */
+  .menu.menu-anim { animation: menuPop .28s cubic-bezier(.2,.9,.25,1.2) both; }
+  @keyframes menuPop { from { opacity:0; transform: scale(.8) translateY(12px); } to { opacity:1; transform: scale(1) translateY(0); } }
+  .menu.menu-anim button { animation: menuItem .34s both cubic-bezier(.2,.8,.3,1); }
+  .menu.menu-anim button:nth-child(1){ animation-delay:.05s; }
+  .menu.menu-anim button:nth-child(2){ animation-delay:.11s; }
+  .menu.menu-anim button:nth-child(3){ animation-delay:.17s; }
+  .menu.menu-anim button:nth-child(4){ animation-delay:.23s; }
+  @keyframes menuItem { from { opacity:0; transform: translateX(10px); } to { opacity:1; transform: none; } }
   .menu button:active { background:var(--surface-2); }
   .sheet-scrim { position:absolute; inset:0; z-index:30; background:rgba(0,0,0,.4); display:flex; align-items:flex-end; }
   .sheet { width:100%; background:var(--grouped-bg); border-radius:28px 28px 42px 42px; max-height:90%; display:flex; flex-direction:column; overflow:hidden; }
@@ -473,14 +482,26 @@ function pAmount(tok){ tok=toHalf(tok).trim(); if(VAGUE.some(v=>tok.includes(v))
 function cLine(l){ return l.replace(/^[\s・･•\-\*●○◆■▶︎▷☆★>＞]+/,"").trim(); }
 function stripStep(l){ return l.replace(/^\s*(?:[①-⑳❶-❿]|[0-9０-９]+\s*[．.\)）、。:：]|[0-9０-９]+(?=\s))\s*/,"").trim(); }
 const isIngHd=l=>/材料|ざいりょう/.test(l), isStepHd=l=>/作り方|作りかた|つくり方|手順|工程/.test(l);
+// 「材料」「作り方」の“見出し行”だけを判定（手順文中の"材料"に反応しない）
+function headKind(line){
+  const s=line.replace(/^[\s\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}★☆♪①-⑳❶-❿0-9０-９.\-)）(（【】\[\]•・>＞　]+/u,"").trim();
+  if(/^材料(?:[\s　（(:：【]|人|$)/.test(s)) return "ing";
+  if(/^(?:作り方|作りかた|つくり方|手順|工程|レシピ)(?:[\s　（(:：【]|$)/.test(s)) return "step";
+  return null;
+}
+// 材料1行を解析（「……」等の区切りや（大）(約..)の注記を除去）
+function parseIng(raw){
+  let b=cLine(raw).replace(/（[^）]*）|\([^)]*\)/g,"").replace(/[…‥･·]+/g," ").replace(/[ \t　]{2,}/g," ").trim();
+  if(!b || b.length>24) return null;
+  return parseIngredientLine(b);
+}
 function parseCaption(text){ const lines=text.split(/\r?\n/); let mode=null,name="",base=2; const ings=[],steps=[];
   for(const raw of lines){ const line=raw.trim(); if(!line||/^[#＃]/.test(line))continue;
-    if(!name&&mode===null&&!isIngHd(line)&&!isStepHd(line)){ const cand=line.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}【】\[\]]/gu,"").trim(); if(cand.length>=2&&!pAmount(cLine(line)))name=cand; }
-    if(isIngHd(line)){ mode="ing"; const m=toHalf(line).match(/([0-9]+)\s*人(前|分)/); if(m)base=parseInt(m[1],10); continue; }
-    if(isStepHd(line)){ mode="step"; continue; }
-    if(mode==="ing"){ const b=cLine(line); if(!b)continue; const tk=b.split(/\s+|:|：/).filter(Boolean);
-      if(tk.length>=2){ const p=pAmount(tk[tk.length-1]); if(p){ ings.push({name:tk.slice(0,-1).join(" "),qty:p.qty,unit:p.unit}); continue; } }
-      if(b.length<=12)ings.push({name:b,qty:null,unit:""}); }
+    const hk=headKind(line);
+    if(!name&&mode===null&&!hk){ const cand=line.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}【】\[\]]/gu,"").trim(); if(cand.length>=2&&!pAmount(cLine(line)))name=cand; }
+    if(hk==="ing" && mode!=="step"){ mode="ing"; const m=toHalf(line).match(/([0-9]+)\s*人(前|分)/); if(m)base=parseInt(m[1],10); continue; }
+    if(hk==="step"){ mode="step"; continue; }
+    if(mode==="ing"){ const p=parseIng(line); if(p&&p.name&&p.name.length<=20)ings.push(p); }
     else if(mode==="step"){ const b=stripStep(cLine(line)); if(b.length>=2)steps.push(b); } }
   return{name:name||"取り込んだレシピ",base,ingredients:ings,steps}; }
 
@@ -593,20 +614,112 @@ async function geminiExtract(text){
     ingredients:(j.ingredients||[]).map(i=>({name:(i.name||"").toString().trim(), qty:(i.quantity==null||i.quantity==="")?null:(Number(i.quantity)||null), unit:(i.unit||"").toString().trim()})).filter(i=>i.name),
     steps:(j.steps||[]).map(s=>String(s).trim()).filter(Boolean), sourceURL:"" };
 }
+// 装飾除去
+function stripDeco(s){ return String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}【】\[\]★☆♪♡◎●・]/gu,"").trim(); }
+// 見出しが無いSNSキャプションでも、数量/単位・動詞から材料と手順を振り分ける賢い解析
+const RX_QTY=/([0-9０-９]+(?:\/[0-9]+)?(?:\.[0-9]+)?)\s*(g|ml|cc|kg|L|個|本|枚|片|杯|合|株|袋|缶|パック|玉|束|丁|cm|カップ|かけ|かけら)|大さじ|小さじ|少々|適量|ひとつまみ|お好み|適宜/;
+const RX_VERB=/(切っ|切る|きざ|刻ん|炒め|煮|焼|揚げ|茹で|ゆで|蒸し|混ぜ|和え|加え|入れ|かけ|盛|漬け|包ん|包む|のせ|乗せ|散らし|味付け|完成|作り|作る|むく|剥|すりおろ|洗|沸騰|冷ま|温め|とろ|絡め|絡|塗|寝かせ|練|こね|刺し|刺す|揉み|揉む|スライス|とって|加熱|レンジ|つぶ|潰|挟|巻|のば|伸ば|ちぎ|割|溶か|溶い|とかし|水切り|水気|ざく|くし|みじん|さっと|まぶ|振|注|茹|皮を|そぎ|盛り付|器に)/;
+// 手順らしさ（丁寧形の語尾や接続も手順として拾う）
+function isStepLike(b){ return RX_VERB.test(b) || /(ます|ました|して|しよう|しょう|ください|下さい|たら|ながら|でき上|出来上)/.test(b); }
+function smartParse(text){
+  // 見出しがあれば既存の構造化解析
+  const rawLines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(rawLines.some(isIngHd) && rawLines.some(isStepHd)) return parseCaption(text);
+  // 改行が乏しい場合は句点等でさらに分割
+  let lines=rawLines;
+  if(lines.length<=2){ lines=text.split(/[\n。]|(?<=[ぁ-ん])・/).map(l=>l.trim()).filter(l=>l.length>=2); }
+  const ings=[], steps=[]; let name="", base=2;
+  for(let raw of lines){
+    if(/^[#＃]/.test(raw)) continue;
+    const yd=toHalf(raw).match(/([0-9]+)\s*人(前|分)/); if(yd) base=Math.max(1,parseInt(yd[1],10));
+    const body=cLine(raw); if(!body) continue;
+    if(isIngHd(raw)||isStepHd(raw)) continue;
+    // レシピ名（最初の、数量も動詞も無い短い行）
+    const numbered=/^\s*(?:[①-⑳❶-❿]|[0-9０-９]{1,2}\s*[\.．\)）:：、])/.test(raw);
+    const hasQty=RX_QTY.test(body), stepy=isStepLike(body);
+    // レシピ名：文章っぽくない（手順・数量・「を」を含まない）最初の行
+    if(!name){ const cand=stripDeco(body); if(cand.length>=2 && cand.length<=28 && !hasQty && !stepy && !numbered && !/を/.test(body)){ name=cand; continue; } }
+    // キャッチコピー・宣伝文句は除外（調理動詞や数量を含む行は保護）
+    if((/[！!？?♪〜]\s*$/.test(body) || /(簡単|本格|おうち|忙し|人気|話題|保存版|フォロー|美味し|おいし|ぜひ|どうぞ)/.test(body)) && !stepy && !hasQty) continue;
+    // 手順：番号付き、または「数量が主でない」手順らしい文
+    if(numbered || (stepy && body.length>=5 && !(hasQty && body.length<=12))){
+      const s=stripStep(body); if(s.length>=2) steps.push(s); continue;
+    }
+    // 材料：数量あり、または短い名詞行
+    if(hasQty || body.length<=14){
+      const p=parseIngredientLine(body); if(p&&p.name){ ings.push(p); continue; }
+    }
+    // それ以外の長文は手順扱い
+    if(body.length>=8) steps.push(stripStep(body));
+  }
+  return { name:name||"取り込んだレシピ", base, ingredients:ings, steps };
+}
+
+// キー不要の無料AI（pollinations）で材料・手順を構造化。ノイズ除去・手順の並び替えが得意。
+async function aiExtract(text){
+  const prompt="次の文章は料理の投稿です。ここから日本語の料理レシピだけを抽出し、JSONのみ返す（コードブロックや説明・前置きは書かない）。"+
+    "【除外】広告・アフィリエイト・商品名・価格・「〜円」・購入リンク・URL・『画像』『写真』の語・ハッシュタグ・コメント・お店紹介など、調理に無関係な行は必ず捨てる。"+
+    "【手順】実際の調理手順のみを、意味の通る順に短い文で。①②等の見出しとその下の細かい説明は1つの手順にまとめる。ポイント/コツも該当手順に統合。"+
+    "材料は name・quantity(数値、無ければnull)・unit(単位、無ければ空文字)。人数 servings(数値、範囲なら小さい方)。該当が無ければ空配列。\n"+
+    '形式:{"name":"","servings":2,"ingredients":[{"name":"","quantity":null,"unit":""}],"steps":[""]}\n本文:\n'+String(text).slice(0,6000);
+  let out=null;
+  try{ const res=await fetch("https://text.pollinations.ai/",{ method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ messages:[{role:"user",content:prompt}], model:"openai" }) }); if(res.ok) out=await res.text(); }catch(e){}
+  if(out==null){ const res=await fetch("https://text.pollinations.ai/"+encodeURIComponent(prompt)+"?model=openai"); if(!res.ok) throw new Error("AI応答エラー "+res.status); out=await res.text(); }
+  out=out.replace(/```json/gi,"").replace(/```/g,"").trim();
+  const s=out.indexOf("{"), e=out.lastIndexOf("}"); if(s<0||e<=s) throw new Error("AI応答を解釈できませんでした");
+  const j=JSON.parse(out.slice(s,e+1));
+  return { name:(j.name||"取り込んだレシピ").toString().trim(), base:parseInt(j.servings)||2,
+    ingredients:(j.ingredients||[]).map(i=>({name:(i.name||"").toString().trim(), qty:(i.quantity==null||i.quantity==="")?null:(Number(i.quantity)||null), unit:(i.unit||"").toString().trim()})).filter(i=>i.name),
+    steps:(j.steps||[]).map(x=>String(x).trim()).filter(Boolean), sourceURL:"" };
+}
+// 貼り付け/取得テキストから広告・価格・URL・「画像」等のノイズ行を除去
+function preClean(text){
+  return String(text).split(/\r?\n/).filter(line=>{
+    const l=line.trim();
+    if(!l) return true;
+    if(/https?:\/\/|www\.|amazon|amzn|\.co\.jp|\.com\b|\.net\b/i.test(l)) return false;   // URL/リンク
+    if(/^[0-9０-９,]+\s*円/.test(l)) return false;                                          // 価格
+    if(/円.*(時点|詳しくは|購入)|(時点|詳しくはこちら|で購入する|楽天|Amazon|アフィリエイト|\bPR\b|広告)/i.test(l)) return false;
+    if(/^(画像|写真|image|photo|動画|video)\s*$/i.test(l)) return false;
+    if(/^[\s\d０-９.,、。・…()（）\-—~〜→←↑↓★☆♪♡◎●○◆■▶▷☑✅※#＃@＠\p{Extended_Pictographic}\p{Emoji_Presentation}]+$/u.test(l) && !/[ぁ-んァ-ヶー一-龥A-Za-z]/.test(l)) return false; // 記号/絵文字のみ
+    return true;
+  }).join("\n");
+}
+// リーダー本文からノイズ（画像/リンク/URL/フォロー等）を除去
+function cleanReaderText(t){
+  t=String(t);
+  t=t.replace(/!\[[^\]]*\]\([^)]*\)/g,"");          // 画像markdown
+  t=t.replace(/\[([^\]]*)\]\([^)]*\)/g,"$1");         // リンク→テキスト
+  t=t.replace(/https?:\/\/\S+/g,"");                  // URL
+  t=t.replace(/^\s*(Title:|URL Source:|Markdown Content:|Video \d+|Image \d+).*$/gmi,"");
+  t=t.replace(/^\s*(フォロー|Follow|いいね|保存|シェア|コメント|Log in.*|ログイン.*)\s*$/gmi,"");
+  t=t.replace(/[ \t ]{2,}/g," ");
+  t=t.replace(/\n{2,}/g,"\n");
+  return t.trim();
+}
+// 「材料/作り方」が中盤にある場合、その手前から抽出してAIの入力窓に確実に入れる
+function focusRecipe(t){
+  const m=t.search(/【?\s*材料|材料\s*[（(【]|作り方|レシピ/);
+  return (m>200) ? t.slice(Math.max(0, m-60)) : t;
+}
+// ログイン/CAPTCHA壁の判定
+function looksBlocked(t){
+  return /Log ?in( to| into)? Instagram|requiring CAPTCHA|Page not available|このページはご利用いただけません/i.test(t) && !/材料|作り方|大さじ|小さじ/.test(t);
+}
 async function importFromURL(url){
   const html=await fetchText(url);
-  // レシピサイト（schema.org/Recipe）はそのまま構造化
+  // レシピサイト（schema.org/Recipe）はそのまま構造化（AI不要）
   if(html){ const r=extractRecipeFromHTML(html,url); if(r) return r; }
-  // SNS等：本文テキストを集める（og:description＋本文リーダー）
-  let text=captionFromHTML(html||"");
-  const readable=await fetchReadable(url); if(readable) text += "\n"+readable;
-  text=text.trim();
-  if(!text) throw new Error("本文を取得できませんでした");
-  // AIキーがあれば Gemini で構造化、無ければ端末内パーサ
-  if((localStorage.getItem("mr.geminiKey")||"").trim()){
-    try{ lastAIError=""; const g=await geminiExtract(text); g.sourceURL=url; if(g.ingredients.length||g.steps.length) return g; }catch(e){ lastAIError=e.message; console.warn("gemini fail", e); }
-  }
-  const r=parseCaption(text); r.sourceURL=url; return r;
+  // 本文リーダーで取得 → 掃除 → レシピ部分を先頭へ
+  const readable=await fetchReadable(url);
+  if(readable && looksBlocked(readable)) throw new Error("この投稿はログイン等が必要で本文を取得できませんでした。説明文をコピーして「テキストを貼り付け」からお試しください。");
+  let text = readable ? focusRecipe(cleanReaderText(readable)) : "";
+  const cap=captionFromHTML(html||""); if(cap) text=(cap+"\n"+text).trim();
+  text=preClean(text).trim();
+  if(!text) throw new Error("本文を取得できませんでした（ログイン必須の投稿など）");
+  // まず無料AIで整形、ダメなら端末内解析
+  try{ const g=await aiExtract(text); if(g.ingredients.length||g.steps.length){ g.sourceURL=url; return g; } }catch(e){ lastAIError=e.message; }
+  const r=smartParse(text); r.sourceURL=url; return r;
 }
 
 // ============ アイコン ============
@@ -654,7 +767,7 @@ const LOGO_MARK = `<svg viewBox="0 0 150 58" style="height:40px;display:block" a
 let S = { tab:"recipes", view:"list", screen:null, id:null, target:2, done:new Set(), stepIdx:0, cookAllIng:false, anim:null,
           filter:"all", menu:false, sheet:null, mainIdx:0, sideIdx:0,
           mealSlot:"lunch", meals:{morning:{main:[],side:[]},lunch:{main:[],side:[]},dinner:{main:[],side:[]}}, pickKind:null, confirmItems:[],
-          shop:[], importMode:"text", caption:"", url:"", parsed:null, mergeOn:true, importLoading:false, importError:null, aiTest:"", aiTestOk:false,
+          shop:[], importMode:"url", caption:"", url:"", parsed:null, mergeOn:true, importLoading:false, importError:null, aiTest:"", aiTestOk:false,
           editName:"", editTags:new Set(), editFav:false, delArmed:false, newTag:"",
           editEmoji:"🍽", editPhoto:null, editKind:"主菜", iconGrid:false, editIngs:[], editSteps:[] };
 const app=document.getElementById("app"), screenEl=document.getElementById("screen");
@@ -905,7 +1018,7 @@ function renderShop(){
 }
 
 // ---------- メニュー ----------
-function renderMenu(){ return `<div class="menu pop-anim" id="menu">
+function renderMenu(){ return `<div class="menu menu-anim" id="menu">
   <button data-new>手動でレシピを追加 ${I.pencil}</button>
   <button data-import>URL・テキストから取り込む ${I.link}</button>
   <button data-tags>カテゴリ（タグ）を追加・編集 ${I.tag}</button>
@@ -928,28 +1041,31 @@ function renderImport(){
       <div class="row-btns" style="margin:14px 16px 16px"><button class="sbtn accent" data-saveparsed>このレシピを保存</button></div>
     </div>`;
   }
-  const AUTO=["クックパッド","楽天レシピ","クラシル"];
-  const support=PLATFORMS.map(p=>{ const auto=AUTO.includes(p.n); return `<div class="s-row"><span class="plat"><span class="s-dot" style="background:${p.c}"></span>${esc(p.n)}</span><span class="method" style="${auto?'color:var(--accent);background:var(--accent-soft);border-color:transparent':''}">${auto?'URL自動取得':'共有・コピペ'}</span></div>`; }).join("");
+  const URL_OK=[["Lemon8","#FFE411"],["クックパッド","#FF7F13"],["楽天レシピ","#BF0000"],["クラシル","#00C7B1"],["レシピブログ・サイト全般","#8A7A6A"]];
+  const PASTE_ONLY=[["Instagram","#E1306C"],["TikTok","#25F4EE"],["Facebook","#1877F2"],["YouTube","#FF0000"]];
+  const rowsURL=URL_OK.map(([n,c])=>`<div class="s-row"><span class="plat"><span class="s-dot" style="background:${c}"></span>${esc(n)}</span><span class="method" style="color:var(--accent);background:var(--accent-soft);border-color:transparent">URLでOK</span></div>`).join("");
+  const rowsPaste=PASTE_ONLY.map(([n,c])=>`<div class="s-row"><span class="plat"><span class="s-dot" style="background:${c}"></span>${esc(n)}</span><span class="method">説明文を貼付</span></div>`).join("");
   return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim">
     <div class="grabber"></div>
     <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>レシピを取り込む</h3><span style="min-width:56px"></span></div>
     <div class="sheet-body">
-      <div class="seg"><button data-mode="text" class="${textMode?'on':''}">テキストを貼り付け</button><button data-mode="url" class="${!textMode?'on':''}">URLから取得</button></div>
-      ${textMode?`
-        <div class="field-label">レシピのテキストを貼り付け</div>
-        <textarea class="field" id="cap" placeholder="動画の説明文や、レシピサイトからコピーした材料・作り方を貼り付け…">${esc(S.caption)}</textarea>
-        <div class="row-btns"><button class="sbtn" data-sample>サンプルを貼る</button><button class="sbtn accent" data-parse ${S.importLoading?"disabled style=opacity:.6":""}>${S.importLoading?"解析中…":((localStorage.getItem("mr.geminiKey")||"").trim()?"AIで解析する":"解析する")}</button></div>
-        ${S.importError?`<div class="footnote" style="color:var(--danger)">${esc(S.importError)}</div>`:""}
-        ${prev}
-        <div class="footnote">${(localStorage.getItem("mr.geminiKey")||"").trim()?"AIキー登録済み：ざっくりした文章でも Gemini が材料・手順に整えます。":"動画の説明文やサイトのコピーを貼り付け。<span class=\"free\">端末内で解析＝無料・無制限・オフライン可。</span>ざっくりした文章からAIで整える場合は設定でGeminiキーを登録。"}</div>`
-      :`
+      <div class="seg"><button data-mode="url" class="${!textMode?'on':''}">URLから取得</button><button data-mode="text" class="${textMode?'on':''}">テキストを貼り付け</button></div>
+      ${!textMode?`
         <div class="field-label">レシピページ・投稿のURL</div>
         <input class="field" id="urlin" placeholder="https://…" value="${esc(S.url)}" inputmode="url" autocapitalize="off">
         <div class="row-btns"><button class="sbtn accent" data-urlimport ${S.importLoading?"disabled style=opacity:.6":""}>${S.importLoading?"取得中…（数秒〜十数秒）":"このURLから取り込む"}</button></div>
         ${S.importError?`<div class="footnote" style="color:var(--danger)">${esc(S.importError)}</div>`:""}
         ${prev}
-        <div class="field-label">対応サービス</div><div class="support">${support}</div>
-        <div class="footnote">クックパッド・楽天レシピ・クラシル等は<b>URLから材料・手順を自動取得</b>。<b>Instagram・TikTok等のSNS投稿は、設定で無料の Gemini APIキーを登録すると、URLから本文を読み取ってレシピ化</b>できます（テキスト解析のみ・無料枠内）。取得は公開プロキシ経由。うまく取れない場合は「テキストを貼り付け」をご利用ください。</div>`}
+        <div class="field-label">URLでOKなサービス</div><div class="support">${rowsURL}</div>
+        <div class="footnote">上記はURLを貼るだけで<b>キー不要の無料AI</b>が材料・手順に整形します。Instagram・TikTok・Facebook・YouTubeは<b>ログイン/認証の壁でURLからは取れない</b>ので、右の「テキストを貼り付け」をお使いください。</div>`
+      :`
+        <div class="field-label">レシピのテキストを貼り付け</div>
+        <textarea class="field" id="cap" placeholder="投稿の説明文や、材料・作り方をそのまま貼り付け…">${esc(S.caption)}</textarea>
+        <div class="row-btns"><button class="sbtn" data-sample ${S.importLoading?"disabled style=opacity:.6":""}>サンプルを貼る</button><button class="sbtn accent" data-parse ${S.importLoading?"disabled style=opacity:.6":""}>${S.importLoading?"AIで整形中…":"解析する（無料AI）"}</button></div>
+        ${S.importError?`<div class="footnote" style="color:var(--danger)">${esc(S.importError)}</div>`:""}
+        ${prev}
+        <div class="field-label">貼り付けで取り込むサービス</div><div class="support">${rowsPaste}</div>
+        <div class="footnote">これらはURL不可なので<b>説明文を貼り付け</b>を。<b>コピー禁止のInstagram等は</b>：投稿を<b>スクショ</b>→写真アプリでその画像を開き<b>文字を長押し（テキスト認識）</b>→コピー→ここに貼り付け。<span class="free">キー不要の無料AI</span>が関係ない文を除いて材料・手順に整えます。</div>`}
     </div></div></div>`;
 }
 
@@ -1081,7 +1197,7 @@ function wire(){
   // menu
   one("[data-menu]",()=>{ S.menu=!S.menu; render(); });
   one("[data-new]",()=>{ S.menu=false; const id=++SEQ; const r={id,name:"新しいレシピ",emoji:"🍽",hue:(id*47)%360,base:1,kind:"主菜",fav:false,time:20,source:null,tags:[],ingredients:[{name:"",qty:null,unit:""}],steps:[""]}; RECIPES.push(r); S.id=id; S.target=2; S.done=new Set(); S.screen="detail"; S.editName=r.name; S.editTags=new Set(); S.editFav=false; S.editEmoji="🍽"; S.editPhoto=null; S.editKind="主菜"; S.iconGrid=false; S.delArmed=false; S.newTag=""; S.editIngs=[{name:"",qty:"",unit:""}]; S.editSteps=[""]; S.sheet="edit"; render(); });
-  one("[data-import]",()=>{ S.menu=false; S.sheet="import"; S.importMode="text"; S.parsed=null; S.importLoading=false; S.importError=null; render(); });
+  one("[data-import]",()=>{ S.menu=false; S.sheet="import"; S.importMode="url"; S.parsed=null; S.importLoading=false; S.importError=null; render(); });
   one("[data-tags]",()=>{ S.menu=false; S.newTag=""; S.sheet="tags"; render(); });
 
   // tag editor
@@ -1099,13 +1215,7 @@ function wire(){
   const uin=app.querySelector("#urlin"); if(uin)uin.oninput=e=>S.url=e.target.value;
   on("[data-mode]",e=>{ S.importMode=e.currentTarget.dataset.mode; render(); });
   one("[data-sample]",()=>{ S.caption=SAMPLE_CAPTION; render(); });
-  one("[data-parse]", async ()=>{ const t=(S.caption||"").trim(); if(!t){toast("テキストを貼り付けてください");return;}
-    const key=(localStorage.getItem("mr.geminiKey")||"").trim();
-    if(key){ S.importLoading=true; S.importError=null; S.parsed=null; render();
-      try{ S.parsed=await geminiExtract(t); if(!S.parsed.ingredients.length&&!S.parsed.steps.length){ S.parsed=parseCaption(t); } }
-      catch(e){ S.importError="AI解析エラー: "+e.message+"（端末内解析に切替）"; S.parsed=parseCaption(t); }
-      finally{ S.importLoading=false; render(); } }
-    else { S.parsed=parseCaption(t); render(); } });
+  one("[data-parse]",()=>{ if(!(S.caption||"").trim()){toast("テキストを貼り付けてください");return;} doTextParse(); });
   one("[data-mergetoggle]",()=>{ S.mergeOn=!S.mergeOn; render(); });
   one("[data-saveparsed]",()=>{ const p=S.parsed; const steps=S.mergeOn?mergeSteps(p.steps):p.steps; saveImported({...p,steps}); });
   one("[data-urlimport]", async ()=>{
@@ -1113,8 +1223,7 @@ function wire(){
     if(!/^https?:\/\//.test(url)){ toast("URLを入力してください"); return; }
     S.importLoading=true; S.importError=null; S.parsed=null; render();
     try{ const r=await importFromURL(url); S.parsed=r;
-      if(!r.ingredients.length && !r.steps.length){ const hasKey=(localStorage.getItem("mr.geminiKey")||"").trim();
-        S.importError = lastAIError ? ("AI解析エラー: "+lastAIError) : (hasKey?"このページからは材料・手順を取得できませんでした。本文が取れないページの可能性があります。「テキストを貼り付け」もお試しください。":"SNS投稿を取り込むには、設定で無料の Gemini APIキーを登録してください。または「テキストを貼り付け」をご利用ください。"); }
+      if(!r.ingredients.length && !r.steps.length){ S.importError="このページからは材料・手順を取り出せませんでした（ログイン必須の投稿や、本文が画像だけの場合など）。投稿の説明文をコピーして「テキストを貼り付け」でお試しください。"; }
     }catch(e){ S.importError="取得に失敗しました。ページによっては取り込めません。「テキストを貼り付け」をお試しください。"; }
     finally{ S.importLoading=false; render(); }
   });
@@ -1274,11 +1383,6 @@ function renderSettings(){
     <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>設定</h3><span style="min-width:56px"></span></div>
     <div class="sheet-body">
       <div class="field-label">テーマ</div><div class="chips">${opt("auto","自動")}${opt("light","ライト")}${opt("dark","ダーク")}</div>
-      <div class="field-label">SNSのURL取り込み用 AIキー（無料の Gemini）</div>
-      <input class="field" id="gkey" placeholder="AIzaSy…（空欄でもOK）" value="${esc(localStorage.getItem("mr.geminiKey")||"")}" autocapitalize="off" autocomplete="off" spellcheck="false">
-      <div class="row-btns"><button class="sbtn accent" data-gtest>接続テスト</button></div>
-      ${S.aiTest?`<div class="footnote" style="color:${S.aiTestOk?'#2E9E5B':'var(--danger)'};white-space:pre-wrap">${esc(S.aiTest)}</div>`:""}
-      <div class="footnote">Instagram・TikTok等の<b>投稿URLから本文を読み取ってレシピ化</b>する時に使用（テキスト解析のみ・無料枠内）。キーは<b>この端末内だけ</b>に保存され外部には出ません。取得は無料：<b>aistudio.google.com/apikey</b></div>
       <div class="field-label">データ（この端末内のみ・クラウド送信なし）</div>
       <div class="row-btns"><button class="sbtn" data-export>バックアップ書き出し</button><label class="sbtn" style="text-align:center;line-height:1.4">バックアップ読込<input type="file" accept="application/json,.json" id="bkin" style="display:none"></label></div>
       <div class="row-btns"><button class="sbtn" style="color:var(--danger)" data-wipe>全データを消去</button></div>
@@ -1290,10 +1394,25 @@ function renderSettings(){
 // PWA（オフライン用・ホスティング時のみ有効）
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 
+// テキスト解析（ボタン・URLパラメータ共通）
+async function doTextParse(){
+  const t=preClean((S.caption||"").trim()).trim(); if(!t) return;
+  S.sheet="import"; S.importMode="text"; S.importLoading=true; S.importError=null; S.parsed=null; render();
+  try{ const r=await aiExtract(t); S.parsed=(r.ingredients.length||r.steps.length)?r:smartParse(t); }
+  catch(e){ S.parsed=smartParse(t); S.importError="AI整形に接続できず、端末内解析で表示中（"+e.message+"）"; }
+  finally{ S.importLoading=false; render(); }
+}
+
 // 起動
 loadStore();
 setTheme(localStorage.getItem("mr.theme")||"light");
 render();
+// 共有/ショートカットから ?import=（または?text=）でテキストを受け取り、自動で解析
+try{
+  const p=new URLSearchParams(location.search);
+  const imp=p.get("import")||p.get("text");
+  if(imp && imp.trim()){ history.replaceState(null,"","./"); S.caption=imp; doTextParse(); }
+}catch(e){}
 </script>
 </body>
 </html>
