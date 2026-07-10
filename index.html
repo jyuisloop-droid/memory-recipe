@@ -368,7 +368,7 @@
 </div>
 
 <script>
-const APP_VERSION="2.8";  // 更新のたびに上げる（例: 2.6 → 2.7）
+const APP_VERSION="2.9";  // 更新のたびに上げる（例: 2.6 → 2.7）
 // ============ データ ============
 let ALL_TAGS = ["時短","ヘルシー","作り置き","家族","子供","がっつり"];
 let SEQ = 100;
@@ -579,8 +579,23 @@ async function fetchReadable(url){
   const md=await jinaFetch(url, null);
   if(md && RX_HASRECIPE.test(md)) return md;
   const html=await jinaFetch(url, "html");
-  if(html){ const txt=htmlToText(html); if(RX_HASRECIPE.test(txt) || !md) return txt; }
+  if(html){ const tm=html.match(/<title[^>]*>([^<]+)<\/title>/i); const title=tm?tm[1].trim():"";
+    const txt=(title?("Title: "+title+"\n"):"")+htmlToText(html);   // タイトルを先頭に残す
+    if(RX_HASRECIPE.test(txt) || !md) return txt; }
   return md;
+}
+// jina/HTMLのタイトルから“料理名”を推定
+function extractTitle(src){
+  let m=String(src).match(/(?:^|\n)\s*Title:\s*(.+)/); let t=m?m[1].trim():"";
+  if(!t){ m=String(src).match(/<title[^>]*>([^<]+)<\/title>/i); t=m?m[1].trim():""; }
+  if(!t) return "";
+  const SITES=/^(lemon8|cookpad|クックパッド|楽天レシピ|楽天|クラシル|kurashiru|youtube|instagram|tiktok|delish\s*kitchen|デリッシュキッチン|nadia|macaroni|マカロニ|レタスクラブ|白ごはん\.com|kurashinista|暮らしニスタ)$/i;
+  let parts=t.split(/\s*[・·|｜]\s*|\s+[-–—]\s+/).map(s=>s.trim()).filter(Boolean)
+    .filter(p=>!SITES.test(p) && !/^@/.test(p) && !/フォロワー|さんの?レシピ|公式|人分$|レシピ・作り方$/.test(p));
+  let name=parts.sort((a,b)=>b.length-a.length)[0]||t;
+  name=name.replace(/^【[^】]*】\s*/,"").replace(/\s*[-–—|｜@].*$/,"")
+    .replace(/(の作り方|レシピ・作り方|の レシピ|レシピ|作り方)\s*$/,"").replace(/\.{2,}|…|\s*see more.*/i,"").trim();
+  return name.slice(0,45);
 }
 function parseYield(y){ if(y==null)return 2; if(Array.isArray(y))y=y[0]; const m=toHalf(String(y)).match(/([0-9]+)/); return m?Math.max(1,parseInt(m[1],10)):2; }
 function parseIngredientLine(raw){
@@ -766,11 +781,12 @@ async function importFromURL(url){
   const src=readable||html||"";
   if(!src) throw new Error("本文を取得できませんでした。回線が混雑しているか、ログイン必須の投稿の可能性です。少し待って再試行するか、説明文をコピーして「テキストを貼り付け」へ。");
   if(looksBlocked(src)) throw new Error("ログイン/認証が必要で本文を取得できませんでした。説明文をコピーして「テキストを貼り付け」へ。");
+  const title=extractTitle(src);   // 料理名をタイトルから推定
   const text=preClean(focusRecipe(cleanReaderText(src))).trim();
   if(!text) throw new Error("レシピ本文が見つかりませんでした。「テキストを貼り付け」で材料と作り方の部分を貼ってください。");
   // まず無料AIで整形、ダメでも端末内解析（AI無しでも動く）
-  try{ const g=await aiExtract(text); if(g.ingredients.length||g.steps.length){ g.sourceURL=url; return g; } }catch(e){ lastAIError=e.message; }
-  const r=smartParse(text); r.sourceURL=url;
+  try{ const g=await aiExtract(text); if(g.ingredients.length||g.steps.length){ g.sourceURL=url; if(title&&title.length>=3)g.name=title; return g; } }catch(e){ lastAIError=e.message; }
+  const r=smartParse(text); r.sourceURL=url; if(title&&title.length>=3)r.name=title;
   if(!r.ingredients.length && !r.steps.length) throw new Error("材料・手順を抽出できませんでした。ページ構造が特殊なようです。「テキストを貼り付け」で材料と作り方の部分だけ貼るとうまくいきます。");
   return r;
 }
@@ -1200,7 +1216,7 @@ function renderTagEditor(){
 function flash(){ document.querySelectorAll("[data-amt]").forEach(el=>{ el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),220); }); }
 function setTarget(n){ n=Math.max(1,Math.min(50,n)); if(n===S.target)return; S.target=n; render(); flash(); }
 function toast(m){ const t=document.createElement("div"); t.className="toast"; t.textContent=m; screenEl.appendChild(t); requestAnimationFrame(()=>t.classList.add("show")); setTimeout(()=>{t.classList.remove("show"); setTimeout(()=>t.remove(),300);},1900); }
-function openDetail(id){ S.id=id; S.target=1; S.done=new Set(); S.screen="detail"; render(); }
+function openDetail(id){ const r=byId(id); S.id=id; S.target=(r&&r.base)?r.base:1; S.done=new Set(); S.screen="detail"; render(); }
 function addToShop(r){ let added=0; r.ingredients.forEach(ing=>{ if(ing.scalable===false&&ing.qty==null)return; if(S.shop.some(s=>s.name===ing.name))return; S.shop.push({name:ing.name, amt: ing.qty!=null?fmtU(ing.qty,ing.unit,r.base,S.target||r.base):"", checked:false}); added++; }); return added; }
 
 function wire(){
