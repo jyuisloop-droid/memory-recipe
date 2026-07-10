@@ -368,7 +368,7 @@
 </div>
 
 <script>
-const APP_VERSION="2.7";  // 更新のたびに上げる（例: 2.6 → 2.7）
+const APP_VERSION="2.8";  // 更新のたびに上げる（例: 2.6 → 2.7）
 // ============ データ ============
 let ALL_TAGS = ["時短","ヘルシー","作り置き","家族","子供","がっつり"];
 let SEQ = 100;
@@ -476,6 +476,18 @@ function estimatePFC(r){
 
 // ============ キャプション解析（端末内） ============
 function toHalf(s){ return s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/／/g,"/").replace(/　/g," "); }
+// 本文全体から人数を検出（「1人分」「1〜2人前」「一人分」等）。不明なら1人前。
+function detectServings(text){
+  const t=toHalf(String(text));
+  let m=t.match(/([0-9]+)\s*[〜～~ーｰ－\-‐]\s*([0-9]+)\s*人\s*(前|分|用)/);   // 範囲は小さい方
+  if(m) return Math.max(1,parseInt(m[1],10));
+  m=t.match(/([0-9]+)\s*人\s*(前|分|用)/);
+  if(m) return Math.max(1,parseInt(m[1],10));
+  const kan={一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,十:10};
+  m=t.match(/([一二三四五六七八十])\s*人\s*(前|分|用)/);
+  if(m) return kan[m[1]]||1;
+  return 1;
+}
 function pNum(s){ s=toHalf(s).trim(); if(s.includes("/")){const[a,b]=s.split("/").map(Number); if(b)return a/b;} const n=parseFloat(s); return isNaN(n)?null:n; }
 const VAGUE=["適量","少々","ひとつまみ","お好み","適宜"];
 const UNIT_AFTER=["g","ml","cc","kg","L","個","本","枚","片","杯","合","株","袋","缶","パック","玉","束","cm","gr","丁"];
@@ -503,7 +515,7 @@ function parseIng(raw){
   if(!b || b.length>24) return null;
   return parseIngredientLine(b);
 }
-function parseCaption(text){ const lines=text.split(/\r?\n/); let mode=null,name="",base=2; const ings=[],steps=[];
+function parseCaption(text){ const lines=text.split(/\r?\n/); let mode=null,name="",base=detectServings(text); const ings=[],steps=[];
   const EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}【】\[\]]/gu;
   for(const raw of lines){ const line=raw.trim();
     if(!line||/^[#＃]+[^\s#＃]/.test(line))continue;   // ハッシュタグ行のみ除外（「## 材料」等の見出しは残す）
@@ -512,7 +524,7 @@ function parseCaption(text){ const lines=text.split(/\r?\n/); let mode=null,name
       if(/^#{1,3}\s/.test(line)){ const c=line.replace(/^#{1,3}\s*/,"").replace(/\s*[|｜].*$/,"").replace(/\s*(レシピ・作り方|レシピ|作り方).*$/,"").replace(EMO,"").trim(); if(c.length>=2)name=c; }
       else if(!/^[*・•\-＞>]/.test(raw)){ const cand=line.replace(EMO,"").trim(); if(cand.length>=2&&!pAmount(cLine(line)))name=cand; }
     }
-    if(hk==="ing" && mode!=="step"){ mode="ing"; const m=toHalf(line).match(/([0-9]+)\s*人(前|分)/); if(m)base=parseInt(m[1],10); continue; }
+    if(hk==="ing" && mode!=="step"){ mode="ing"; continue; }
     if(hk==="step"){ mode="step"; continue; }
     if(mode==="ing"){ const p=parseIng(line); if(p&&p.name&&p.name.length<=20)ings.push(p); }
     else if(mode==="step"){ const b=stripStep(cLine(line));
@@ -647,7 +659,7 @@ async function geminiExtract(text){
   out=out.replace(/```json/gi,"").replace(/```/g,"").trim();
   const s=out.indexOf("{"), e=out.lastIndexOf("}"); if(s>=0&&e>s) out=out.slice(s,e+1);
   const j=JSON.parse(out);
-  return { name:(j.name||"取り込んだレシピ").toString().trim(), base:parseInt(j.servings)||2,
+  return { name:(j.name||"取り込んだレシピ").toString().trim(), base:parseInt(j.servings)||1,
     ingredients:(j.ingredients||[]).map(i=>({name:(i.name||"").toString().trim(), qty:(i.quantity==null||i.quantity==="")?null:(Number(i.quantity)||null), unit:(i.unit||"").toString().trim()})).filter(i=>i.name),
     steps:(j.steps||[]).map(s=>String(s).trim()).filter(Boolean), sourceURL:"" };
 }
@@ -665,10 +677,9 @@ function smartParse(text){
   // 改行が乏しい場合は句点等でさらに分割
   let lines=rawLines;
   if(lines.length<=2){ lines=text.split(/[\n。]|(?<=[ぁ-ん])・/).map(l=>l.trim()).filter(l=>l.length>=2); }
-  const ings=[], steps=[]; let name="", base=2;
+  const ings=[], steps=[]; let name="", base=detectServings(text);
   for(let raw of lines){
     if(/^[#＃]+[^\s#＃]/.test(raw)) continue;
-    const yd=toHalf(raw).match(/([0-9]+)\s*人(前|分)/); if(yd) base=Math.max(1,parseInt(yd[1],10));
     const body=cLine(raw); if(!body) continue;
     if(isIngHd(raw)||isStepHd(raw)) continue;
     // レシピ名（最初の、数量も動詞も無い短い行）
@@ -705,7 +716,7 @@ async function aiExtract(text){
   out=out.replace(/```json/gi,"").replace(/```/g,"").trim();
   const s=out.indexOf("{"), e=out.lastIndexOf("}"); if(s<0||e<=s) throw new Error("AI応答を解釈できませんでした");
   const j=JSON.parse(out.slice(s,e+1));
-  return { name:(j.name||"取り込んだレシピ").toString().trim(), base:parseInt(j.servings)||2,
+  return { name:(j.name||"取り込んだレシピ").toString().trim(), base:parseInt(j.servings)||1,
     ingredients:(j.ingredients||[]).map(i=>({name:(i.name||"").toString().trim(), qty:(i.quantity==null||i.quantity==="")?null:(Number(i.quantity)||null), unit:(i.unit||"").toString().trim()})).filter(i=>i.name),
     steps:(j.steps||[]).map(x=>String(x).trim()).filter(Boolean), sourceURL:"" };
 }
@@ -1325,7 +1336,7 @@ function wire(){
 
 function saveImported(p){
   const id=++SEQ;
-  const r={ id, name:p.name||"取り込んだレシピ", emoji:"🍽", hue:(id*47)%360, base:p.base||2, kind:"主菜", fav:false, time:20,
+  const r={ id, name:p.name||"取り込んだレシピ", emoji:"🍽", hue:(id*47)%360, base:p.base||1, kind:"主菜", fav:false, time:20,
     source:(S.url&&/^https?:\/\//.test(S.url.trim()))?S.url.trim():null, tags:["時短"],
     ingredients:(p.ingredients||[]).map(i=>({name:i.name,qty:i.qty,unit:i.unit})), steps:(p.steps||[]).slice() };
   RECIPES.push(r); S.sheet=null; S.parsed=null; S.caption=""; S.url=""; openDetail(id); toast("レシピを保存しました");
