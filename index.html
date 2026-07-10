@@ -366,6 +366,7 @@
 </div>
 
 <script>
+const APP_VERSION="2026-07-09-04";  // 更新のたびに変える → 設定で確認できる
 // ============ データ ============
 let ALL_TAGS = ["時短","ヘルシー","作り置き","家族","子供","がっつり"];
 let SEQ = 100;
@@ -1240,6 +1241,10 @@ function wire(){
   one("[data-settings]",()=>{ S.menu=false; S.sheet="settings"; render(); });
   on("[data-theme-set]",e=>{ setTheme(e.currentTarget.dataset.themeSet); });
   one("[data-wipe]",()=>{ if(confirm("この端末内の全データ（レシピ・献立・買い物）を消去します。よろしいですか？")){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} location.reload(); } });
+  one("[data-forceupdate]", async ()=>{ toast("最新版を取得中…");
+    try{ if("caches" in window){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(e){}
+    try{ if("serviceWorker" in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } }catch(e){}
+    setTimeout(()=>{ location.replace(location.pathname+"?v="+Date.now()); }, 300); });
   one("[data-export]",()=>{ try{ const blob=new Blob([JSON.stringify({RECIPES,ALL_TAGS,SEQ,meals:S.meals,shop:S.shop},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="memory-recipe-backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast("バックアップを書き出しました"); }catch(e){ toast("書き出しに失敗しました"); } });
   const gk=app.querySelector("#gkey"); if(gk)gk.oninput=e=>{ try{ localStorage.setItem("mr.geminiKey", e.target.value.trim()); }catch(err){} };
   one("[data-gtest]", async ()=>{ const key=(localStorage.getItem("mr.geminiKey")||"").trim(); if(!key){ S.aiTest="APIキーが空です。先に貼り付けてください。"; S.aiTestOk=false; render(); return; }
@@ -1386,6 +1391,9 @@ function renderSettings(){
       <div class="field-label">データ（この端末内のみ・クラウド送信なし）</div>
       <div class="row-btns"><button class="sbtn" data-export>バックアップ書き出し</button><label class="sbtn" style="text-align:center;line-height:1.4">バックアップ読込<input type="file" accept="application/json,.json" id="bkin" style="display:none"></label></div>
       <div class="row-btns"><button class="sbtn" style="color:var(--danger)" data-wipe>全データを消去</button></div>
+      <div class="field-label">アプリの更新</div>
+      <div class="row-btns"><button class="sbtn accent" data-forceupdate>最新に更新（キャッシュ削除）</button></div>
+      <div class="footnote">バージョン: <b>${APP_VERSION}</b><br>スマホで古い動作のときは、これを押すと最新版を取り直します（データは消えません）。</div>
       <div class="footnote"><b>データを消さないコツ：</b>更新時にURLが変わらないホスティング（GitHub Pages 等）を使ってください。Netlify Dropの匿名アップは毎回URLが変わり、別アプリ扱いでデータが消えます。心配な時はここからバックアップを書き出せます。</div>
       <div style="height:20px"></div>
     </div></div></div>`;
