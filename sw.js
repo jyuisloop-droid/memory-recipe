@@ -1,7 +1,7 @@
 // Memory Recipe — サービスワーカー
 // 方針: HTML/本体は「オンライン時は最新を取得（network-first）」＝差し替えたら自動反映。
 //       アイコン等は「キャッシュ優先（cache-first）」。オフラインでも起動可。
-const CACHE = "memoryrecipe-v3";
+const CACHE = "memoryrecipe-v4";
 const ASSETS = [
   "./",
   "./index.html",

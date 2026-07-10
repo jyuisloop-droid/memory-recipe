@@ -343,6 +343,8 @@
   .field { min-width:0; }
   .sheet-body { overflow-x:hidden; }
   .pop-anim { animation:pop .16s ease; } @keyframes pop { from { opacity:0; transform:scale(.96);} to { opacity:1; transform:none;} }
+  .sheet.sheet-in { animation: sheetIn .3s cubic-bezier(.32,.72,0,1); }
+  @keyframes sheetIn { from { transform: translateY(26px); opacity:.5; } to { transform:none; opacity:1; } }
   .footer-note { color:var(--text-3); font-size:12.5px; text-align:center; max-width:520px; line-height:1.6; }
   .footer-note code { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--text-2); }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
@@ -366,7 +368,7 @@
 </div>
 
 <script>
-const APP_VERSION="2026-07-09-04";  // 更新のたびに変える → 設定で確認できる
+const APP_VERSION="2.6";  // 更新のたびに上げる（例: 2.6 → 2.7）
 // ============ データ ============
 let ALL_TAGS = ["時短","ヘルシー","作り置き","家族","子供","がっつり"];
 let SEQ = 100;
@@ -480,12 +482,12 @@ const UNIT_AFTER=["g","ml","cc","kg","L","個","本","枚","片","杯","合","�
 function pAmount(tok){ tok=toHalf(tok).trim(); if(VAGUE.some(v=>tok.includes(v)))return{qty:null,unit:""};
   let m=tok.match(/^(大さじ|小さじ)\s*([0-9]+(?:\/[0-9]+)?(?:\.[0-9]+)?)/); if(m)return{qty:pNum(m[2]),unit:m[1]};
   m=tok.match(/^([0-9]+(?:\/[0-9]+)?(?:\.[0-9]+)?)\s*([^\s]*)$/); if(m){let u=m[2]||""; if(u&&!UNIT_AFTER.includes(u))u=u.replace(/[^\wぁ-んァ-ンー一-龥]/g,"")||u; return{qty:pNum(m[1]),unit:u};} return null; }
-function cLine(l){ return l.replace(/^[\s・･•\-\*●○◆■▶︎▷☆★>＞]+/,"").trim(); }
-function stripStep(l){ return l.replace(/^\s*(?:[①-⑳❶-❿]|[0-9０-９]+\s*[．.\)）、。:：]|[0-9０-９]+(?=\s))\s*/,"").trim(); }
+function cLine(l){ return l.replace(/^[\s#＃・･•\-\*●○◆■▶︎▷☆★>＞]+/,"").trim(); }
+function stripStep(l){ let s=l; for(let k=0;k<4;k++){ const n=s.replace(/^\s*(?:[①-⑳❶-❿]|[0-9０-９]+\s*[．.\)）、。:：]|[0-9０-９]+(?=[\s　]))[\s　]*/,""); if(n===s)break; s=n; } return s.trim(); }
 const isIngHd=l=>/材料|ざいりょう/.test(l), isStepHd=l=>/作り方|作りかた|つくり方|手順|工程/.test(l);
 // 「材料」「作り方」の“見出し行”だけを判定（手順文中の"材料"に反応しない）
 function headKind(line){
-  const s=line.replace(/^[\s\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}★☆♪①-⑳❶-❿0-9０-９.\-)）(（【】\[\]•・>＞　]+/u,"").trim();
+  const s=line.replace(/^[\s#＃*\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}★☆♪①-⑳❶-❿0-9０-９.\-)）(（【】\[\]•・>＞　]+/u,"").trim();
   if(/^材料(?:[\s　（(:：【]|人|$)/.test(s)) return "ing";
   if(/^(?:作り方|作りかた|つくり方|手順|工程|レシピ)(?:[\s　（(:：【]|$)/.test(s)) return "step";
   return null;
@@ -497,14 +499,23 @@ function parseIng(raw){
   return parseIngredientLine(b);
 }
 function parseCaption(text){ const lines=text.split(/\r?\n/); let mode=null,name="",base=2; const ings=[],steps=[];
-  for(const raw of lines){ const line=raw.trim(); if(!line||/^[#＃]/.test(line))continue;
+  const EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}【】\[\]]/gu;
+  for(const raw of lines){ const line=raw.trim();
+    if(!line||/^[#＃]+[^\s#＃]/.test(line))continue;   // ハッシュタグ行のみ除外（「## 材料」等の見出しは残す）
     const hk=headKind(line);
-    if(!name&&mode===null&&!hk){ const cand=line.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}【】\[\]]/gu,"").trim(); if(cand.length>=2&&!pAmount(cLine(line)))name=cand; }
+    if(!name&&mode===null&&!hk){
+      if(/^#{1,3}\s/.test(line)){ const c=line.replace(/^#{1,3}\s*/,"").replace(/\s*[|｜].*$/,"").replace(/\s*(レシピ・作り方|レシピ|作り方).*$/,"").replace(EMO,"").trim(); if(c.length>=2)name=c; }
+      else if(!/^[*・•\-＞>]/.test(raw)){ const cand=line.replace(EMO,"").trim(); if(cand.length>=2&&!pAmount(cLine(line)))name=cand; }
+    }
     if(hk==="ing" && mode!=="step"){ mode="ing"; const m=toHalf(line).match(/([0-9]+)\s*人(前|分)/); if(m)base=parseInt(m[1],10); continue; }
     if(hk==="step"){ mode="step"; continue; }
     if(mode==="ing"){ const p=parseIng(line); if(p&&p.name&&p.name.length<=20)ings.push(p); }
-    else if(mode==="step"){ const b=stripStep(cLine(line)); if(b.length>=2)steps.push(b); } }
+    else if(mode==="step"){ const b=stripStep(cLine(line));
+      if(RX_END.test(b)) break;                          // レシピ後のページ要素で打ち切り
+      if(b.length>=2)steps.push(b); } }
   return{name:name||"取り込んだレシピ",base,ingredients:ings,steps}; }
+// レシピ本体の終わりを示す語（これ以降は手順に入れない）
+const RX_END=/^(きっかけ|コツ[・･]ポイント|レシピID|レシピid|公開日|印刷|関連情報|関連レシピ|このレシピ|つくったよ|レポート|最近スタンプ|スタンプした|カテゴリ$|提供企業|材料の購入|おすすめレシピ|人気レシピ|ランキング|次のレシピ|前のレシピ|コメント一覧|もっと見る|広告|Sponsored|ADVERTISEMENT)/i;
 
 // 過剰セグメンテーションの自動マージ（レンジ問題対策）: 短い手順や自明な連続動作を1手順に統合
 const MERGE_VERBS=/(みじん切り|切る|カット|入れる|加える|混ぜる|和える|味付け|ふる|まぶす)/;
@@ -533,7 +544,12 @@ async function fetchText(url){
   for(const mk of CORS_PROXIES){ try{ const r=await fetch(mk(url)); if(r.ok){ const t=await r.text(); if(t&&t.length>50) return t; } }catch(e){} }
   return null;
 }
-async function fetchReadable(url){ try{ const r=await fetch("https://r.jina.ai/"+url); if(r.ok){ const t=await r.text(); if(t&&t.length>50) return t; } }catch(e){} return null; }
+async function fetchReadable(url){
+  try{ const c=new AbortController(); const to=setTimeout(()=>c.abort(),30000);
+    const r=await fetch("https://r.jina.ai/"+url, {signal:c.signal}); clearTimeout(to);
+    if(r.ok){ const t=await r.text(); if(t&&t.length>50) return t; } }catch(e){}
+  return null;
+}
 function parseYield(y){ if(y==null)return 2; if(Array.isArray(y))y=y[0]; const m=toHalf(String(y)).match(/([0-9]+)/); return m?Math.max(1,parseInt(m[1],10)):2; }
 function parseIngredientLine(raw){
   let body=cLine(String(raw)).replace(/\s+/g," ").trim(); if(!body)return null;
@@ -631,7 +647,7 @@ function smartParse(text){
   if(lines.length<=2){ lines=text.split(/[\n。]|(?<=[ぁ-ん])・/).map(l=>l.trim()).filter(l=>l.length>=2); }
   const ings=[], steps=[]; let name="", base=2;
   for(let raw of lines){
-    if(/^[#＃]/.test(raw)) continue;
+    if(/^[#＃]+[^\s#＃]/.test(raw)) continue;
     const yd=toHalf(raw).match(/([0-9]+)\s*人(前|分)/); if(yd) base=Math.max(1,parseInt(yd[1],10));
     const body=cLine(raw); if(!body) continue;
     if(isIngHd(raw)||isStepHd(raw)) continue;
@@ -700,27 +716,31 @@ function cleanReaderText(t){
 }
 // 「材料/作り方」が中盤にある場合、その手前から抽出してAIの入力窓に確実に入れる
 function focusRecipe(t){
-  const m=t.search(/【?\s*材料|材料\s*[（(【]|作り方|レシピ/);
-  return (m>200) ? t.slice(Math.max(0, m-60)) : t;
+  const m=t.search(/(^|\n)[\s#＃*・]*材料[\s　（(【：:0-9人]/);
+  const i=(m>=0)?m:t.indexOf("材料");
+  return (i>200) ? t.slice(Math.max(0, i-40)) : t;
 }
 // ログイン/CAPTCHA壁の判定
 function looksBlocked(t){
   return /Log ?in( to| into)? Instagram|requiring CAPTCHA|Page not available|このページはご利用いただけません/i.test(t) && !/材料|作り方|大さじ|小さじ/.test(t);
 }
 async function importFromURL(url){
-  const html=await fetchText(url);
-  // レシピサイト（schema.org/Recipe）はそのまま構造化（AI不要）
+  // 本文リーダー（jina）を主軸に取得（ブラウザからCORSで使える）。混雑対策に1回リトライ。
+  let readable=await fetchReadable(url);
+  if(!readable){ await new Promise(r=>setTimeout(r,1200)); readable=await fetchReadable(url); }
+  // 生HTMLが取れれば schema.org/Recipe も試す（取れる環境のみ）
+  let html=null; try{ html=await fetchText(url); }catch(e){}
   if(html){ const r=extractRecipeFromHTML(html,url); if(r) return r; }
-  // 本文リーダーで取得 → 掃除 → レシピ部分を先頭へ
-  const readable=await fetchReadable(url);
-  if(readable && looksBlocked(readable)) throw new Error("この投稿はログイン等が必要で本文を取得できませんでした。説明文をコピーして「テキストを貼り付け」からお試しください。");
-  let text = readable ? focusRecipe(cleanReaderText(readable)) : "";
-  const cap=captionFromHTML(html||""); if(cap) text=(cap+"\n"+text).trim();
-  text=preClean(text).trim();
-  if(!text) throw new Error("本文を取得できませんでした（ログイン必須の投稿など）");
-  // まず無料AIで整形、ダメなら端末内解析
+  const src=readable||html||"";
+  if(!src) throw new Error("本文を取得できませんでした。回線が混雑しているか、ログイン必須の投稿の可能性です。少し待って再試行するか、説明文をコピーして「テキストを貼り付け」へ。");
+  if(looksBlocked(src)) throw new Error("ログイン/認証が必要で本文を取得できませんでした。説明文をコピーして「テキストを貼り付け」へ。");
+  const text=preClean(focusRecipe(cleanReaderText(src))).trim();
+  if(!text) throw new Error("レシピ本文が見つかりませんでした。「テキストを貼り付け」で材料と作り方の部分を貼ってください。");
+  // まず無料AIで整形、ダメでも端末内解析（AI無しでも動く）
   try{ const g=await aiExtract(text); if(g.ingredients.length||g.steps.length){ g.sourceURL=url; return g; } }catch(e){ lastAIError=e.message; }
-  const r=smartParse(text); r.sourceURL=url; return r;
+  const r=smartParse(text); r.sourceURL=url;
+  if(!r.ingredients.length && !r.steps.length) throw new Error("材料・手順を抽出できませんでした。ページ構造が特殊なようです。「テキストを貼り付け」で材料と作り方の部分だけ貼るとうまくいきます。");
+  return r;
 }
 
 // ============ アイコン ============
@@ -775,12 +795,16 @@ const app=document.getElementById("app"), screenEl=document.getElementById("scre
 const byId=id=>RECIPES.find(r=>r.id===id);
 
 function render(){
+  // 再描画前のスクロール位置を保持（タグ追加などで先頭に戻らないように）
+  const prevSheetY = app.querySelector(".sheet-body") ? app.querySelector(".sheet-body").scrollTop : 0;
+  const prevBodyY = app.querySelector("#body") ? app.querySelector("#body").scrollTop : 0;
   app.style.transform=""; app.style.opacity=""; app.style.transition=""; app.style.transformOrigin=""; screenEl.style.touchAction="";
   persist();
   if(S.screen==="cook"){ app.innerHTML=renderCook(); if(S.anim){ const cs=app.querySelector(".cook-stage"); if(cs)cs.classList.add(S.anim); S.anim=null; } wire(); return; }
   if(S.screen==="detail"){ app.innerHTML=renderDetail(); }
   else app.innerHTML=renderTab();
   if(S.anim){ const v=app.querySelector(".view"); if(v)v.classList.add(S.anim); S.anim=null; }
+  else { const bb=app.querySelector("#body"); if(bb) bb.scrollTop=prevBodyY; }   // 同一画面の更新はスクロール維持
   if(S.menu) app.insertAdjacentHTML("beforeend", renderMenu());
   if(S.sheet==="import") app.insertAdjacentHTML("beforeend", renderImport());
   if(S.sheet==="edit") app.insertAdjacentHTML("beforeend", renderEdit());
@@ -788,6 +812,10 @@ function render(){
   if(S.sheet==="pick") app.insertAdjacentHTML("beforeend", renderPick());
   if(S.sheet==="confirm") app.insertAdjacentHTML("beforeend", renderConfirm());
   if(S.sheet==="settings") app.insertAdjacentHTML("beforeend", renderSettings());
+  // シートのスクロール位置を復元／開いた瞬間だけアニメ
+  const sh=app.querySelector(".sheet"); const sbody=app.querySelector(".sheet-body");
+  if(sh){ if(S.sheet!==S._lastSheet) sh.classList.add("sheet-in"); else if(sbody) sbody.scrollTop=prevSheetY; }
+  S._lastSheet=S.sheet;
   wire();
 }
 
@@ -972,7 +1000,7 @@ function renderPick(){
       <span class="linfo"><div class="lt">${esc(r.name)}</div><div class="lmeta"><span>${I.clock} ${r.time}分</span><span class="kcal">${n.kcal}kcal</span></div></span>
       <span style="color:var(--accent);padding-right:14px">${I.plusS}</span></button>`; }).join("")
     || `<div style="padding:16px;color:var(--text-3);font-size:14px">候補がありません</div>`;
-  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim"><div class="grabber"></div>
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet"><div class="grabber"></div>
     <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>${kind==="main"?"主菜":"副菜・汁物"}を選ぶ</h3><span style="min-width:56px"></span></div>
     <div class="sheet-body"><div class="group" style="margin:8px 16px 0;padding:2px 0">${rows}</div><div style="height:24px"></div></div>
   </div></div>`;
@@ -997,7 +1025,7 @@ function renderConfirm(){
   const fresh=items.filter(i=>!i.seasoning), seas=items.filter(i=>i.seasoning);
   const row=i=>`<div class="shop-item ${i.checked?'on':''}" data-confitem="${items.indexOf(i)}"><span class="checkbox">${i.checked?I.check:""}</span><span class="s-name">${esc(i.name)}</span>${i.amt?`<span class="s-amt">${esc(i.amt)}</span>`:""}</div>`;
   const cnt=items.filter(i=>i.checked).length;
-  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim"><div class="grabber"></div>
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet"><div class="grabber"></div>
     <div class="sheet-nav"><button class="nav-btn" data-close>キャンセル</button><h3>買い物リストへ追加</h3><button class="nav-btn right" style="font-weight:700" data-confadd>追加${cnt?`(${cnt})`:""}</button></div>
     <div class="sheet-body">
       <div class="section-hd">食材</div><div class="group" style="padding:2px 0">${fresh.length?fresh.map(row).join(""):`<div style="padding:14px 16px;color:var(--text-3);font-size:14px">なし</div>`}</div>
@@ -1046,7 +1074,7 @@ function renderImport(){
   const PASTE_ONLY=[["Instagram","#E1306C"],["TikTok","#25F4EE"],["Facebook","#1877F2"],["YouTube","#FF0000"]];
   const rowsURL=URL_OK.map(([n,c])=>`<div class="s-row"><span class="plat"><span class="s-dot" style="background:${c}"></span>${esc(n)}</span><span class="method" style="color:var(--accent);background:var(--accent-soft);border-color:transparent">URLでOK</span></div>`).join("");
   const rowsPaste=PASTE_ONLY.map(([n,c])=>`<div class="s-row"><span class="plat"><span class="s-dot" style="background:${c}"></span>${esc(n)}</span><span class="method">説明文を貼付</span></div>`).join("");
-  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim">
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet">
     <div class="grabber"></div>
     <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>レシピを取り込む</h3><span style="min-width:56px"></span></div>
     <div class="sheet-body">
@@ -1073,7 +1101,7 @@ function renderImport(){
 // ---------- 編集シート ----------
 function renderEdit(){
   const chips=ALL_TAGS.map(t=>`<button class="chip ${S.editTags.has(t)?'on':''}" data-etag="${esc(t)}">${esc(t)}</button>`).join("");
-  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim">
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet">
     <div class="grabber"></div>
     <div class="sheet-nav"><button class="nav-btn" data-close>キャンセル</button><h3>レシピを編集</h3><button class="nav-btn right" style="font-weight:700" data-saveedit>保存</button></div>
     <div class="sheet-body">
@@ -1120,7 +1148,7 @@ function renderTagEditor(){
       <input class="field" style="margin:0;flex:1;width:auto" value="${esc(t)}" data-tagrename="${i}" />
       <button class="sbtn" style="flex:0 0 auto;width:50px;color:var(--danger)" data-tagdel="${i}">${I.x}</button>
     </div>`).join("");
-  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim">
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet">
     <div class="grabber"></div>
     <div class="sheet-nav"><button class="nav-btn" data-close>完了</button><h3>カテゴリ（タグ）を編集</h3><span style="min-width:56px"></span></div>
     <div class="sheet-body">
@@ -1384,7 +1412,7 @@ function downscaleImage(file, max, q, cb){
 function renderSettings(){
   const cur=localStorage.getItem("mr.theme")||"light";
   const opt=(v,l)=>`<button class="chip ${cur===v?'on':''}" data-theme-set="${v}">${l}</button>`;
-  return `<div class="sheet-scrim" id="scrim"><div class="sheet pop-anim"><div class="grabber"></div>
+  return `<div class="sheet-scrim" id="scrim"><div class="sheet"><div class="grabber"></div>
     <div class="sheet-nav"><button class="nav-btn" data-close>閉じる</button><h3>設定</h3><span style="min-width:56px"></span></div>
     <div class="sheet-body">
       <div class="field-label">テーマ</div><div class="chips">${opt("auto","自動")}${opt("light","ライト")}${opt("dark","ダーク")}</div>
@@ -1393,7 +1421,7 @@ function renderSettings(){
       <div class="row-btns"><button class="sbtn" style="color:var(--danger)" data-wipe>全データを消去</button></div>
       <div class="field-label">アプリの更新</div>
       <div class="row-btns"><button class="sbtn accent" data-forceupdate>最新に更新（キャッシュ削除）</button></div>
-      <div class="footnote">バージョン: <b>${APP_VERSION}</b><br>スマホで古い動作のときは、これを押すと最新版を取り直します（データは消えません）。</div>
+      <div class="footnote">バージョン: <b>Ver ${APP_VERSION}</b><br>スマホで古い動作のときは、これを押すと最新版を取り直します（データは消えません）。</div>
       <div class="footnote"><b>データを消さないコツ：</b>更新時にURLが変わらないホスティング（GitHub Pages 等）を使ってください。Netlify Dropの匿名アップは毎回URLが変わり、別アプリ扱いでデータが消えます。心配な時はここからバックアップを書き出せます。</div>
       <div style="height:20px"></div>
     </div></div></div>`;
